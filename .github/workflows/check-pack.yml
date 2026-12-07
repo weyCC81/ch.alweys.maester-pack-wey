@@ -26,7 +26,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        pack: [crowdstrike, powerdmarc, sendgrid]
+        pack: [crowdstrike, defender, powerdmarc, sendgrid]
     name: pack (${{ matrix.pack }})
     defaults:
       run:

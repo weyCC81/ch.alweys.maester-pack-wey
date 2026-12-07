@@ -1,0 +1,131 @@
+![Microsoft Defender for Endpoint inventory Maester pack by Alweys C//oud](assets/banner.png)
+
+# Microsoft Defender for Endpoint inventory Maester pack
+
+**by [Alweys C//oud](https://www.alweys.ch): ensure that your cloud is always oriented the right way.**
+
+A [Maester Pack](https://maester.dev/docs/next/packs) that adds an **inventory report of your Microsoft Defender
+for Endpoint device estate** to the Maester report. It reads the
+[Defender for Endpoint API](https://learn.microsoft.com/defender-endpoint/api/apis-intro) with a read-only app and
+changes nothing. It works with **Microsoft Defender for Business** and Defender for Endpoint Plan 1 and Plan 2: it
+does not need Advanced Hunting.
+
+The pack adds no security check of its own. Maester already checks Defender: the Defender Antivirus policies
+(MT.1148 to MT.1171), Exposure Management (MT.1080, MT.1086 to MT.1089) and Defender for Office 365 (ORCA, CIS).
+This pack shows what pass and fail cannot: what the estate looks like.
+
+Not made by or affiliated with Microsoft.
+
+## Try it
+
+```powershell
+Install-MtPack weyCC81/ch.alweys.maester-pack-wey/defender
+```
+
+Create an app registration in Microsoft Entra ID (**App registrations > New registration**). Under **API
+permissions > Add a permission > APIs my organization uses**, pick **WindowsDefenderATP**, then **Application
+permissions > Machine > Machine.Read.All**, and grant admin consent. Add a client secret or upload a certificate.
+Then connect and run the pack:
+
+```powershell
+Connect-Maester -Service WEY.MDE.Api -ServiceSetting @{
+    TenantId     = '<tenant id>'
+    ClientId     = '<client id>'
+    ClientSecret = (Read-Host -AsSecureString 'Client secret')
+}
+
+Invoke-Maester -Pack WEY.MDE -SkipBuiltIn
+```
+
+In the Maester report, open it with the button **Microsoft Defender for Endpoint inventory report** on the result of
+MP.WEY.MDE.1001, or from the pack's page in the left menu.
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `TenantId` | (required) | The directory (tenant) ID, or a verified domain of the tenant |
+| `ClientId` | (required) | The application (client) ID of the app registration |
+| `ClientSecret` | | A client secret of the app, as a SecureString or a string |
+| `CertificateThumbprint` | | Or: the thumbprint of a certificate of the app in `Cert:\CurrentUser\My` or `Cert:\LocalMachine\My` |
+| `Certificate` | | Or: the certificate itself, an `X509Certificate2` with its private key |
+| `Region` | `Global` | The API host: `Global` (api.security.microsoft.com), or `US`, `EU`, `UK`, `AU` for the host of your data region |
+
+For unattended runs, put the values in `MAESTER_WEY_MDE_API_TENANTID`, `MAESTER_WEY_MDE_API_CLIENTID` and
+`MAESTER_WEY_MDE_API_CLIENTSECRET` (or `..._CERTIFICATETHUMBPRINT`, and `..._REGION`) instead of `-ServiceSetting`.
+Keep the secret out of `maester-config.json`. Without a connection the test is skipped.
+
+## Tests
+
+| ID | What it does |
+| --- | --- |
+| MP.WEY.MDE.1001 | Defender for Endpoint inventory, severity Info: reads the devices, writes a one-paragraph summary as its result and adds the inventory report |
+
+The report shows, in the same layout as the [CrowdStrike Falcon inventory](../crowdstrike/README.md) of this
+repository, so two estates can be compared side by side:
+
+- totals: devices, active (seen in the last 7 days), stale (7 to 30 days), inactive (over 30 days or never) and
+  devices whose antivirus platform is not up to date;
+- devices by platform, device type and OS version;
+- the Defender Antivirus platform version spread: up to date or outdated, as Defender reports it;
+- last seen;
+- sensor health, antivirus mode (active, passive, EDR block) and onboarding status;
+- risk score (from active alerts; the exposure level is counted in the result);
+- devices by device group and by tag;
+- a device table to search and sort.
+
+Change the buckets, or list the devices Defender only discovered on the network, in your `maester-config.json`:
+
+```json
+{
+  "TestSettings": [
+    { "Id": "MP.WEY.MDE.1001", "Parameters": { "ActiveDays": 7, "StaleDays": 30, "IncludeDiscovered": false } }
+  ]
+}
+```
+
+## What the pack reaches
+
+`Uses` in [maester-pack.json](maester-pack.json) declares it, and Install-MtPack shows it before installing:
+
+- **Services**: `WEY.MDE.Api`, the pack's own connector ([connector/Connect-WeyMde.ps1](connector/Connect-WeyMde.ps1)).
+  No Microsoft Graph connection is needed.
+- **Permission**: the application permission `Machine.Read.All` of WindowsDefenderATP, read-only.
+- **Network**: `login.microsoftonline.com` for the token (one POST, which changes nothing), and the Defender for
+  Endpoint API host (`api.security.microsoft.com` or `api-us`, `api-eu`, `api-uk`, `api-au`) with `GET` requests
+  only: `/api/machines` and `/api/deviceavinfo`. A next page is followed only on the same host.
+- **Modules**: none.
+- **Tenant writes**: none.
+
+The report opens in a sandboxed frame inside the Maester report. It is one HTML file
+([assets/inventory-report.html](assets/inventory-report.html)) with no chart library and nothing loaded from the
+network; the device data goes in as escaped JSON and is written as text, never as markup.
+
+## Develop
+
+Check the pack and run its test from this folder:
+
+```powershell
+Test-MtPack .
+Invoke-MtTest -Path .
+```
+
+[check-pack.yml](../.github/workflows/check-pack.yml) does the same on every push and pull request. Write what
+changed under `## Unreleased` in [CHANGELOG.md](CHANGELOG.md) and raise `Version` in `maester-pack.json`. The report
+page is the same file as in the CrowdStrike pack: change both copies the same way.
+
+## Files
+
+| Path | What it is |
+| --- | --- |
+| `maester-pack.json` | The manifest: ID, code, version, the suite, helpers, the connector and what the pack uses |
+| `tests/` | The suite: `suite.json`, and `Test.MP.WEY.MDE.1001.ps1` and `.md` |
+| `helpers/` | `Invoke-WEYMdeRequest` sends GET requests to the API page by page; `Get-WEYMdeInventoryData` maps the devices to the report's data, and `Get-WEYMdeInventoryHtml` puts the data into the report page |
+| `connector/` | `Connect-`, `Test-`, `Renew-` and `Disconnect-WEYMde` for the Defender for Endpoint API |
+| `assets/inventory-report.html` | The report page, shared with the CrowdStrike pack |
+| `assets/banner.png` | The image the pack index shows when it features the pack |
+
+Security issues: see the [security policy](../SECURITY.md).
+
+## About
+
+Made by Stefan Wey, trainer and solution engineer at [Alweys C//oud](https://www.alweys.ch), who writes there about
+Microsoft 365 mail security, identity and collaboration.

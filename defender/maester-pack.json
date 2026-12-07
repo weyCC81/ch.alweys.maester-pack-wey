@@ -1,0 +1,55 @@
+{
+  "$schema": "https://maester.dev/schemas/maester-pack-1.0.json",
+  "Id": "weycc81.defender",
+  "Guid": "cafc54a4-b59f-4020-ab25-27029ca20743",
+  "Name": "Microsoft Defender for Endpoint inventory",
+  "Description": "Adds an inventory report of the Microsoft Defender for Endpoint device estate to the Maester report: totals, platforms, antivirus platform versions, last seen, sensor health, antivirus mode, risk score, device groups and tags, and a searchable device table. Works with Defender for Business and Defender for Endpoint Plan 1 and 2. Reads the Defender for Endpoint API with a read-only app and changes nothing. By Alweys C//oud (alweys.ch).",
+  "Version": "1.0.0",
+  "Publisher": "weycc81",
+  "License": "MIT",
+  "Homepage": "https://github.com/weyCC81/ch.alweys.maester-pack-wey/tree/main/defender",
+  "Support": "https://github.com/weyCC81/ch.alweys.maester-pack-wey/issues",
+  "SecurityContact": "https://github.com/weyCC81/ch.alweys.maester-pack-wey/security/advisories/new",
+  "RequiresMaester": ">=3.0",
+  "Code": "WEY.MDE",
+  "Suites": [
+    "tests"
+  ],
+  "Helpers": [
+    "helpers"
+  ],
+  "Connectors": [
+    {
+      "Service": "WEY.MDE.Api",
+      "DisplayName": "Microsoft Defender for Endpoint API",
+      "File": "connector/Connect-WeyMde.ps1",
+      "Connect": "Connect-WEYMde",
+      "Test": "Test-WEYMde",
+      "Disconnect": "Disconnect-WEYMde",
+      "Renew": "Renew-WEYMde"
+    }
+  ],
+  "Uses": {
+    "Services": [
+      "WEY.MDE.Api"
+    ],
+    "GraphScopes": [],
+    "TenantWrites": [],
+    "Network": [
+      "login.microsoftonline.com",
+      "api.security.microsoft.com",
+      "api-us.security.microsoft.com",
+      "api-eu.security.microsoft.com",
+      "api-uk.security.microsoft.com",
+      "api-au.security.microsoft.com"
+    ],
+    "Modules": []
+  },
+  "Categories": [
+    "Endpoint security",
+    "Microsoft Defender",
+    "Inventory"
+  ],
+  "Banner": "assets/banner.png",
+  "Guide": "maester-pack.guide.json"
+}

@@ -220,13 +220,24 @@ function New-WEYMdeClientAssertion {
         [string] $Audience
     )
 
-    $encode = { param([byte[]] $bytes) [Convert]::ToBase64String($bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_') }
     $now = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
-    $header = [ordered]@{ alg = 'RS256'; typ = 'JWT'; x5t = (& $encode $Certificate.GetCertHash()) } | ConvertTo-Json -Compress
+    $header = [ordered]@{ alg = 'RS256'; typ = 'JWT'; x5t = (ConvertTo-WEYMdeBase64Url -Bytes $Certificate.GetCertHash()) } | ConvertTo-Json -Compress
     $claims = [ordered]@{ aud = $Audience; iss = $ClientId; sub = $ClientId; jti = [guid]::NewGuid().ToString(); nbf = $now - 30; exp = $now + 300 } | ConvertTo-Json -Compress
-    $unsigned = (& $encode ([System.Text.Encoding]::UTF8.GetBytes($header))) + '.' + (& $encode ([System.Text.Encoding]::UTF8.GetBytes($claims)))
+    $unsigned = (ConvertTo-WEYMdeBase64Url -Bytes ([System.Text.Encoding]::UTF8.GetBytes($header))) + '.' + (ConvertTo-WEYMdeBase64Url -Bytes ([System.Text.Encoding]::UTF8.GetBytes($claims)))
     $rsa = [System.Security.Cryptography.X509Certificates.RSACertificateExtensions]::GetRSAPrivateKey($Certificate)
     if (-not $rsa) { throw 'The certificate has no RSA private key.' }
     $signature = $rsa.SignData([System.Text.Encoding]::UTF8.GetBytes($unsigned), [System.Security.Cryptography.HashAlgorithmName]::SHA256, [System.Security.Cryptography.RSASignaturePadding]::Pkcs1)
-    $unsigned + '.' + (& $encode $signature)
+    $unsigned + '.' + (ConvertTo-WEYMdeBase64Url -Bytes $signature)
+}
+
+function ConvertTo-WEYMdeBase64Url {
+    <#
+    .SYNOPSIS
+    Returns bytes as base64url (RFC 4648, without padding), as a JWT needs them.
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param([Parameter(Mandatory)] [byte[]] $Bytes)
+
+    [Convert]::ToBase64String($Bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_')
 }

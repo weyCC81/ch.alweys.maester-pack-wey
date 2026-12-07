@@ -1,0 +1,56 @@
+{
+  "$schema": "https://maester.dev/schemas/maester-pack-guide-1.0.json",
+  "Summary": "Adds an inventory report of the Microsoft Defender for Endpoint device estate to the Maester report: totals, devices by platform, antivirus platform versions (up to date or not), last seen, sensor health, antivirus mode, onboarding status, risk score, device groups and tags, and a searchable, sortable device table. It adds no security check of its own, as Maester already checks Defender. Reads only, through the Defender for Endpoint API, so it also works with Microsoft Defender for Business.",
+  "Prerequisites": [
+    {
+      "Text": "An app registration in Microsoft Entra ID with the application permission WindowsDefenderATP > Machine.Read.All (APIs my organization uses), admin consent granted, and a client secret or a certificate. Without the permission the test is skipped and says so."
+    },
+    {
+      "Text": "Microsoft Defender for Business, or Defender for Endpoint Plan 1 or Plan 2. Advanced Hunting is not needed."
+    }
+  ],
+  "Connect": {
+    "Steps": [
+      {
+        "Text": "Connect with the app and a client secret.",
+        "Command": "Connect-Maester -Service WEY.MDE.Api -ServiceSetting @{ TenantId = '<tenant id>'; ClientId = '<client id>'; ClientSecret = (Read-Host -AsSecureString 'Client secret') }"
+      },
+      {
+        "Text": "Or with a certificate of the app in your certificate store, on the API host of your data region (Global, US, EU, UK or AU).",
+        "Command": "Connect-Maester -Service WEY.MDE.Api -ServiceSetting @{ TenantId = '<tenant id>'; ClientId = '<client id>'; CertificateThumbprint = '<thumbprint>'; Region = 'EU' }"
+      }
+    ]
+  },
+  "Run": {
+    "Commands": [
+      {
+        "Text": "Run the pack on its own, then open the inventory with the button Microsoft Defender for Endpoint inventory report on the result.",
+        "Command": "Invoke-Maester -Pack WEY.MDE -SkipBuiltIn"
+      }
+    ],
+    "Options": [
+      {
+        "Name": "ActiveDays",
+        "Default": "7",
+        "Text": "MP.WEY.MDE.1001: a device seen within this many days is active."
+      },
+      {
+        "Name": "StaleDays",
+        "Default": "30",
+        "Text": "MP.WEY.MDE.1001: a device seen within this many days (and not active) is stale; older ones are inactive."
+      },
+      {
+        "Name": "IncludeDiscovered",
+        "Default": "false",
+        "Text": "MP.WEY.MDE.1001: also list the devices Defender discovered on the network but that are not onboarded."
+      }
+    ]
+  },
+  "AppOnly": {
+    "Supported": true,
+    "Text": "Runs unattended with MAESTER_WEY_MDE_API_TENANTID, MAESTER_WEY_MDE_API_CLIENTID and MAESTER_WEY_MDE_API_CLIENTSECRET (or MAESTER_WEY_MDE_API_CERTIFICATETHUMBPRINT), and MAESTER_WEY_MDE_API_REGION when needed. The pack always signs in as the app; no Microsoft Graph connection is needed."
+  },
+  "Support": {
+    "Pack": "https://github.com/weyCC81/ch.alweys.maester-pack-wey/issues"
+  }
+}
