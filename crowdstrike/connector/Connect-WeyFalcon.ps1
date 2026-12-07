@@ -10,8 +10,8 @@ function Connect-WEYFalcon {
     MAESTER_WEY_FALCON_API_CLIENTSECRET environment variable.
 
     Create the API client in the Falcon console (Support and resources > API clients and keys) with read scopes
-    only: Prevention policies: Read and Sensor update policies: Read. A test whose scope the client lacks is
-    skipped and says which scope to add.
+    only: Prevention policies: Read and Sensor update policies: Read, and for the inventory (MP.WEY.FALCON.1003)
+    Hosts: Read and Host groups: Read. A test whose scope the client lacks is skipped and says which scope to add.
 
     .EXAMPLE
     Connect-Maester -Service WEY.FALCON.Api -ServiceSetting @{ ClientId = '<client id>'; ClientSecret = (Read-Host -AsSecureString 'Falcon client secret'); Cloud = 'eu-1' }

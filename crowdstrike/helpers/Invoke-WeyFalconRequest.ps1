@@ -49,7 +49,7 @@ function Get-WEYFalconData {
     param(
         # The PSFalcon command that reads.
         [Parameter(Mandatory)]
-        [ValidateSet('Get-FalconPreventionPolicy', 'Get-FalconSensorUpdatePolicy', 'Get-FalconBuild')]
+        [ValidateSet('Get-FalconPreventionPolicy', 'Get-FalconSensorUpdatePolicy', 'Get-FalconBuild', 'Get-FalconHost', 'Get-FalconHostGroup')]
         [string] $Command,
 
         # The API scope the command needs, as the Falcon console names it.
@@ -57,7 +57,10 @@ function Get-WEYFalconData {
         [string] $Scope,
 
         # More parameters for the command.
-        [hashtable] $Parameter = @{}
+        [hashtable] $Parameter = @{},
+
+        # The scope is optional: without it, return Skipped = $true but do not skip the running test.
+        [switch] $Optional
     )
 
     $falconErrors = @()
@@ -67,10 +70,13 @@ function Get-WEYFalconData {
             'Get-FalconPreventionPolicy' { Get-FalconPreventionPolicy @Parameter @read 4>$null }
             'Get-FalconSensorUpdatePolicy' { Get-FalconSensorUpdatePolicy @Parameter @read 4>$null }
             'Get-FalconBuild' { Get-FalconBuild @Parameter @read 4>$null }
+            'Get-FalconHost' { Get-FalconHost @Parameter @read 4>$null }
+            'Get-FalconHostGroup' { Get-FalconHostGroup @Parameter @read 4>$null }
         })
     if ($falconErrors.Count -gt 0) {
         $messages = @($falconErrors | ForEach-Object { [string]$_.Exception.Message })
         if ($messages -match '"code":\s*403' -or $messages -match 'access denied') {
+            if ($Optional) { return [pscustomobject]@{ Skipped = $true; Items = @() } }
             Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason "The Falcon API client lacks the scope $Scope. Give the client read access to it (Support and resources > API clients and keys)."
             return [pscustomobject]@{ Skipped = $true; Items = @() }
         }

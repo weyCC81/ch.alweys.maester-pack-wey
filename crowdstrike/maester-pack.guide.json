@@ -1,9 +1,9 @@
 {
   "$schema": "https://maester.dev/schemas/maester-pack-guide-1.0.json",
-  "Summary": "Checks the policies of a CrowdStrike Falcon tenant: every enabled prevention policy blocks malware (cloud, Microsoft Office files and sensor anti-malware at Moderate or higher), and every enabled sensor update policy keeps sensors at n-2 or newer with uninstall protection on. Reads only, through the PSFalcon module, on any Falcon cloud.",
+  "Summary": "Checks the policies of a CrowdStrike Falcon tenant: every enabled prevention policy blocks malware (cloud, Microsoft Office files and sensor anti-malware at Moderate or higher), and every enabled sensor update policy keeps sensors at n-2 or newer with uninstall protection on. Adds an inventory report of the host estate to the Maester report. Reads only, through the PSFalcon module, on any Falcon cloud.",
   "Prerequisites": [
     {
-      "Text": "A Falcon API client (Support and resources > API clients and keys) with read scopes only: Prevention policies: Read and Sensor update policies: Read. A test whose scope is missing is skipped and says so."
+      "Text": "A Falcon API client (Support and resources > API clients and keys) with read scopes only: Prevention policies: Read, Sensor update policies: Read, and for the inventory Hosts: Read and Host groups: Read. A test whose scope is missing is skipped and says so."
     },
     {
       "Text": "Maester installs the PSFalcon module 2.2.9 from the PowerShell Gallery with the pack."
@@ -37,7 +37,17 @@
       {
         "Name": "MaximumReleasesBehind",
         "Default": "2",
-        "Text": "MP.WEY.FALCON.1002: how many releases the sensor version may be behind the latest (0 to 2)."
+        "Text": "MP.WEY.FALCON.1002 and 1003: how many releases the sensor version may be behind the latest (0 to 2)."
+      },
+      {
+        "Name": "ActiveDays",
+        "Default": "7",
+        "Text": "MP.WEY.FALCON.1003: a host seen within this many days counts as active in the inventory."
+      },
+      {
+        "Name": "StaleDays",
+        "Default": "30",
+        "Text": "MP.WEY.FALCON.1003: a host seen within this many days (and not active) counts as stale; older ones as inactive."
       }
     ]
   },

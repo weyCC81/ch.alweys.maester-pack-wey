@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Endpoint inventory</title>
+<!--
+  Endpoint inventory report by Alweys C//oud (alweys.ch), shared by the CrowdStrike Falcon and the Microsoft
+  Defender for Endpoint packs: the same page draws both, so two estates can be compared side by side.
+
+  Open this file in a browser while you design it: it draws the sample data in the report-data block below.
+  When the test runs, the pack's helper replaces the sample data with the data of the run (JSON, schema
+  alweys-endpoint-inventory/1), so the report stays one file with nothing loaded from the network.
+
+  Everything is drawn from that JSON with textContent, never innerHTML, so a host or group name from the
+  tenant cannot add markup to the page. Charts are plain HTML and CSS: no chart library.
+-->
+<style>
+:root {
+  color-scheme: light;
+  --accent: #FF6C00; --accent-soft: #FFF1E6; --accent-ink: #B34C00;
+  --page: #FFFFFF; --card: #FFFFFF; --band: #FAFAFA; --ink: #1A1A1A; --ink-2: #4A4A4A; --muted: #737373;
+  --line: #E6E6E6; --track: #F0F0F0;
+  --good: #1E8E3E; --warn: #F29900; --bad: #D93025; --neutral: #9AA0A6; --info: #FF6C00;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --accent: #FF7A1A; --accent-soft: #3A2210; --accent-ink: #FFB27A;
+    --page: #121212; --card: #1C1C1C; --band: #181818; --ink: #F2F2F2; --ink-2: #C8C8C8; --muted: #9A9A9A;
+    --line: #2E2E2E; --track: #2A2A2A;
+    --good: #34A853; --warn: #F5B400; --bad: #EA4335; --neutral: #80868B; --info: #FF7A1A;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 14px/1.5 "Segoe UI", system-ui, -apple-system, sans-serif; }
+.brandbar { height: 6px; background: var(--accent); }
+main { max-width: 1240px; margin: 0 auto; padding: 24px 20px 48px; }
+header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+header h1 { margin: 0; font-size: 26px; font-weight: 650; letter-spacing: -0.01em; }
+.brand { font-weight: 700; color: var(--accent); font-size: 13px; letter-spacing: 0.02em; white-space: nowrap; }
+.meta { color: var(--muted); font-size: 13px; margin-top: 2px; }
+.notes { margin: 10px 0 0; padding: 0; list-style: none; }
+.notes li { color: var(--ink-2); font-size: 13px; padding: 6px 10px; border-left: 3px solid var(--accent); background: var(--accent-soft); margin-top: 6px; border-radius: 0 6px 6px 0; }
+.section-title { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 28px 0 10px; font-weight: 650; }
+
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.tile { background: var(--card); border: 1px solid var(--line); border-top: 3px solid var(--accent); border-radius: 10px; padding: 12px 14px; min-width: 0; }
+.tile .label { color: var(--ink-2); font-size: 12.5px; }
+.tile .value { font-size: 28px; font-weight: 650; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.tile .note { color: var(--muted); font-size: 12px; }
+.tile.good { border-top-color: var(--good); } .tile.warn { border-top-color: var(--warn); } .tile.bad { border-top-color: var(--bad); } .tile.neutral { border-top-color: var(--neutral); }
+
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); gap: 14px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 16px 12px; min-width: 0; }
+.card h2 { font-size: 15px; margin: 0; }
+.takeaway { margin: 2px 0 12px; color: var(--ink-2); font-size: 13px; }
+.sub { font-size: 12px; font-weight: 650; color: var(--muted); margin: 12px 0 4px; }
+.na { color: var(--muted); font-style: italic; font-size: 13px; }
+
+.bars { display: grid; grid-template-columns: minmax(90px, 34%) 1fr auto; gap: 5px 10px; align-items: center; }
+.bars .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.bars .track { background: var(--track); border-radius: 4px; height: 14px; overflow: hidden; }
+.bars .fill { height: 100%; background: var(--accent); border-radius: 4px; min-width: 2px; }
+.bars .num { font-size: 12.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.bars .row { display: contents; cursor: pointer; }
+.bars .row:hover .name, .bars .row:focus .name { color: var(--accent-ink); text-decoration: underline; }
+.bars .row:focus { outline: none; }
+.fill.good { background: var(--good); } .fill.warn { background: var(--warn); } .fill.bad { background: var(--bad); } .fill.neutral { background: var(--neutral); }
+
+.stack { display: flex; height: 22px; border-radius: 5px; overflow: hidden; background: var(--track); }
+.stack div { height: 100%; cursor: pointer; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 0 4px; font-size: 12.5px; color: var(--ink-2); }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; background: var(--c); }
+.legend span { cursor: pointer; }
+
+details { margin-top: 10px; font-size: 13px; }
+summary { cursor: pointer; color: var(--ink-2); }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 650; font-size: 12px; white-space: nowrap; }
+td.n, th.n { text-align: right; }
+
+.tablebar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+.tablebar input { flex: 1 1 260px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); font: inherit; }
+.tablebar input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; background: var(--accent-soft); color: var(--accent-ink); border-radius: 999px; padding: 3px 4px 3px 10px; font-size: 12.5px; }
+.chip button { border: 0; background: transparent; color: inherit; cursor: pointer; font-size: 14px; line-height: 1; padding: 0 4px; }
+.count { color: var(--muted); font-size: 12.5px; margin-left: auto; }
+.hosts { overflow-x: auto; }
+.hosts th { cursor: pointer; user-select: none; position: sticky; top: 0; background: var(--card); }
+.hosts th[aria-sort="ascending"]::after { content: " \25B2"; color: var(--accent); }
+.hosts th[aria-sort="descending"]::after { content: " \25BC"; color: var(--accent); }
+.hosts tbody tr:hover { background: var(--band); }
+.hosts td { font-size: 13px; }
+.badge { display: inline-block; font-size: 11.5px; padding: 0 7px; border-radius: 999px; border: 1px solid currentColor; margin-left: 4px; white-space: nowrap; }
+.t-good { color: var(--good); } .t-warn { color: var(--warn); } .t-bad { color: var(--bad); } .t-muted { color: var(--muted); }
+.more { margin-top: 10px; padding: 7px 14px; border-radius: 8px; border: 1px solid var(--accent); background: transparent; color: var(--accent-ink); cursor: pointer; font: inherit; }
+footer { margin-top: 28px; color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="brandbar"></div>
+<main>
+  <header>
+    <div>
+      <h1 id="title">Endpoint inventory</h1>
+      <div class="meta" id="meta"></div>
+    </div>
+    <div class="brand">Alweys C//oud</div>
+  </header>
+  <ul class="notes" id="notes"></ul>
+
+  <div class="section-title">Totals</div>
+  <div class="tiles" id="tiles"></div>
+
+  <div class="section-title">Estate</div>
+  <div class="grid">
+    <section class="card" id="card-platform"><h2>Hosts by platform</h2><p class="takeaway"></p><div class="body"></div></section>
+    <section class="card" id="card-sensor"><h2>Sensor version spread</h2><p class="takeaway"></p><div class="body"></div></section>
+    <section class="card" id="card-seen"><h2>Last seen</h2><p class="takeaway"></p><div class="body"></div></section>
+    <section class="card" id="card-status"><h2>Containment and reduced functionality mode</h2><p class="takeaway"></p><div class="body"></div></section>
+    <section class="card" id="card-health"><h2>Sensor health</h2><p class="takeaway"></p><div class="body"></div></section>
+    <section class="card" id="card-risk"><h2>Exposure risk</h2><p class="takeaway"></p><div class="body"></div></section>
+  </div>
+
+  <div class="section-title">Assignment</div>
+  <div class="grid">
+    <section class="card" id="card-policy"><h2>Policy assignment</h2><p class="takeaway"></p><div class="body"></div></section>
+    <section class="card" id="card-group"><h2>Hosts by group and tag</h2><p class="takeaway"></p><div class="body"></div></section>
+  </div>
+
+  <div class="section-title">Hosts</div>
+  <section class="card">
+    <div class="tablebar">
+      <input id="search" type="search" placeholder="Search hosts: name, OS, version, status, group, tag, policy" aria-label="Search hosts">
+      <span id="filter"></span>
+      <span class="count" id="count"></span>
+    </div>
+    <div class="hosts">
+      <table id="hosts">
+        <thead><tr>
+          <th data-key="Name">Name</th><th data-key="Os">OS</th><th data-key="SensorVersion" id="th-sensor">Sensor version</th>
+          <th data-key="LastSeen">Last seen</th><th data-key="Status" id="th-status">Status</th><th data-key="Health" id="th-health">Health</th><th data-key="Group" id="th-group">Group</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <button class="more" id="more" type="button" hidden>Show more</button>
+  </section>
+
+  <footer id="footer"></footer>
+</main>
+
+<script id="report-data" type="application/json">{"Schema":"alweys-endpoint-inventory/1","Product":"CrowdStrike Falcon","Tenant":"Sample data (made up)","Generated":"2026-12-07T12:00:00Z","ActiveDays":7,"StaleDays":30,"SensorRule":"n-2 or newer","Labels":{"Sensor":"Sensor","Status":"Containment","Rfm":"Reduced functionality mode","PolicyA":"Prevention policy","PolicyB":"Sensor update policy","Group":"Host group","Health":"Sensor health","Risk":"Exposure risk"},"Notes":["Sample data: open the report from the Maester report to see your own hosts."],"Hosts":[
+{"Name":"WS-ZRH-0001","Platform":"Windows","Os":"Windows 11","Type":"Workstation","SensorVersion":"7.22.18210.0","SensorState":"Current","LastSeen":"2026-12-07T09:10:00Z","Status":"Normal","Rfm":false,"PolicyA":"Workstations","PolicyB":"Workstations - N-1","Groups":["Workstations","Zurich"],"Tags":["FalconGroupingTags/Office"],"Health":null,"Risk":null},
+{"Name":"WS-ZRH-0002","Platform":"Windows","Os":"Windows 11","Type":"Workstation","SensorVersion":"7.21.18110.0","SensorState":"Current","LastSeen":"2026-12-06T16:40:00Z","Status":"Normal","Rfm":false,"PolicyA":"Workstations","PolicyB":"Workstations - N-1","Groups":["Workstations","Zurich"],"Tags":[]},
+{"Name":"WS-BRN-0107","Platform":"Windows","Os":"Windows 10","Type":"Workstation","SensorVersion":"7.17.17706.0","SensorState":"Outdated","LastSeen":"2026-11-20T08:00:00Z","Status":"Normal","Rfm":false,"PolicyA":"Workstations","PolicyB":"Legacy - pinned","Groups":["Workstations","Bern"],"Tags":[]},
+{"Name":"WS-BRN-0110","Platform":"Windows","Os":"Windows 11","Type":"Workstation","SensorVersion":"7.22.18210.0","SensorState":"Current","LastSeen":"2026-12-07T07:55:00Z","Status":"Contained","Rfm":false,"PolicyA":"Workstations","PolicyB":"Workstations - N-1","Groups":["Workstations","Bern"],"Tags":["FalconGroupingTags/Incident-4711"]},
+{"Name":"SRV-DC01","Platform":"Windows","Os":"Windows Server 2022","Type":"Domain Controller","SensorVersion":"7.20.18005.0","SensorState":"Current","LastSeen":"2026-12-07T11:58:00Z","Status":"Normal","Rfm":false,"PolicyA":"Servers","PolicyB":"Servers - N-2","Groups":["Servers","Tier 0"],"Tags":["SensorGroupingTags/Tier0"]},
+{"Name":"SRV-APP07","Platform":"Windows","Os":"Windows Server 2019","Type":"Server","SensorVersion":"7.20.18005.0","SensorState":"Current","LastSeen":"2026-12-07T11:30:00Z","Status":"Normal","Rfm":true,"PolicyA":"Servers","PolicyB":"Servers - N-2","Groups":["Servers"],"Tags":[]},
+{"Name":"SRV-OLD02","Platform":"Windows","Os":"Windows Server 2012 R2","Type":"Server","SensorVersion":"6.45.15206.0","SensorState":"Outdated","LastSeen":"2026-10-02T03:00:00Z","Status":"Normal","Rfm":false,"PolicyA":"Default (Windows)","PolicyB":"Default (Windows)","Groups":[],"Tags":[]},
+{"Name":"MAC-DESIGN-03","Platform":"Mac","Os":"Sequoia (15)","Type":"Workstation","SensorVersion":"7.21.18110.0","SensorState":"Current","LastSeen":"2026-12-05T14:20:00Z","Status":"Normal","Rfm":false,"PolicyA":"Default (Mac)","PolicyB":"Macs","Groups":["Macs"],"Tags":[]},
+{"Name":"MAC-DESIGN-04","Platform":"Mac","Os":"Sonoma (14)","Type":"Workstation","SensorVersion":"7.19.17900.0","SensorState":"Outdated","LastSeen":"2026-11-25T10:00:00Z","Status":"Normal","Rfm":false,"PolicyA":"Default (Mac)","PolicyB":"Macs","Groups":["Macs"],"Tags":[]},
+{"Name":"lnx-web-01","Platform":"Linux","Os":"RHEL 9.4","Type":"Server","SensorVersion":"7.22.18210.0","SensorState":"Current","LastSeen":"2026-12-07T11:59:00Z","Status":"Normal","Rfm":true,"PolicyA":"Linux servers","PolicyB":"Default (Linux)","Groups":["Servers","Linux"],"Tags":["FalconGroupingTags/DMZ"]},
+{"Name":"lnx-db-02","Platform":"Linux","Os":"Ubuntu 24.04","Type":"Server","SensorVersion":"7.22.18210.0","SensorState":"Current","LastSeen":"2026-12-07T11:59:00Z","Status":"Containment pending","Rfm":false,"PolicyA":"Linux servers","PolicyB":"Default (Linux)","Groups":["Servers","Linux"],"Tags":[]},
+{"Name":"ws-kiosk-9","Platform":"Windows","Os":"Windows 10","Type":"Workstation","SensorVersion":"","SensorState":"Unknown","LastSeen":null,"Status":"Normal","Rfm":null,"PolicyA":null,"PolicyB":null,"Groups":[],"Tags":[]}
+]}</script>
+<script>
+(function () {
+  'use strict';
+  var data = JSON.parse(document.getElementById('report-data').textContent);
+  var hosts = Array.isArray(data.Hosts) ? data.Hosts : [];
+  var L = Object.assign({ Sensor: 'Sensor', Status: 'Status', Rfm: 'Reduced functionality mode', PolicyA: 'Policy A', PolicyB: 'Policy B', Group: 'Group', Health: 'Sensor health', Risk: 'Exposure risk' }, data.Labels || {});
+  var activeDays = data.ActiveDays || 7, staleDays = data.StaleDays || 30;
+  var generated = data.Generated ? new Date(data.Generated) : new Date();
+  if (isNaN(generated)) { generated = new Date(); }
+  var DAY = 86400000;
+
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) { e.className = cls; }
+    if (text !== undefined && text !== null) { e.textContent = String(text); }
+    return e;
+  }
+  function fmt(n) { return Number(n).toLocaleString('en-US'); }
+  function pct(n, total) { return total ? Math.round(n * 100 / total) + '%' : '0%'; }
+  function plural(n, one, many) { return fmt(n) + ' ' + (n === 1 ? one : (many || one + 's')); }
+  function has(v) { return v !== null && v !== undefined && v !== ''; }
+  function allNull(field) { return hosts.length > 0 && hosts.every(function (h) { return !has(h[field]) && h[field] !== false; }); }
+  function product() { return data.Product || 'the product'; }
+
+  // Derived values per host.
+  hosts.forEach(function (h) {
+    var seen = h.LastSeen ? new Date(h.LastSeen) : null;
+    h._days = seen && !isNaN(seen) ? Math.max(0, (generated - seen) / DAY) : null;
+    h._seen = h._days === null ? 'Never' : h._days <= activeDays ? 'Active' : h._days <= staleDays ? 'Stale' : 'Inactive';
+    h._groups = Array.isArray(h.Groups) ? h.Groups.filter(has) : [];
+    h._tags = Array.isArray(h.Tags) ? h.Tags.filter(has) : [];
+    h.Group = h._groups.join(', ');
+    h._status = has(h.Status) ? String(h.Status) : 'Unknown';
+    h._rfm = h.Rfm === true ? 'Yes' : h.Rfm === false ? 'No' : 'Unknown';
+    h._health = has(h.Health) ? String(h.Health) : null;
+    h._risk = has(h.Risk) ? String(h.Risk) : null;
+    h._text = [h.Name, h.Platform, h.Os, h.Type, h.SensorVersion, h.SensorState, h._status, h._rfm === 'Yes' ? 'RFM' : '', h._health, h._risk ? 'Risk ' + h._risk : '', h.PolicyA, h.PolicyB, h.Group, h._tags.join(' '), h._seen]
+      .filter(has).join(' \u0001 ').toLowerCase();
+  });
+
+  function count(list, keyFn) {
+    var m = new Map();
+    list.forEach(function (h) {
+      var keys = keyFn(h);
+      (Array.isArray(keys) ? keys : [keys]).forEach(function (k) { m.set(k, (m.get(k) || 0) + 1); });
+    });
+    return Array.from(m, function (e) { return { name: e[0], value: e[1] }; });
+  }
+  var byValue = function (a, b) { return b.value - a.value || String(a.name).localeCompare(String(b.name)); };
+
+  // ---- Table filter set by clicking a bar ---------------------------------------------------------------
+  var facet = null; // { label, test(h) }
+  function setFacet(label, test) {
+    facet = { label: label, test: test };
+    renderTable(true);
+    $('search').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  // ---- Header and notes ---------------------------------------------------------------------------------
+  document.title = product() + ' inventory';
+  $('title').textContent = product() + ' inventory';
+  var when = isNaN(new Date(data.Generated)) ? (data.Generated || '') : new Date(data.Generated).toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+  $('meta').textContent = [data.Tenant, when ? 'Read ' + when : null].filter(has).join(' · ');
+  (Array.isArray(data.Notes) ? data.Notes : []).forEach(function (n) { $('notes').appendChild(el('li', null, n)); });
+  $('th-sensor').textContent = L.Sensor + ' version';
+  $('th-status').textContent = 'Status';
+  $('th-group').textContent = L.Group;
+  $('th-health').textContent = L.Health.replace(/^Sensor health$/, 'Health');
+  document.querySelector('#card-sensor h2').textContent = L.Sensor + ' version spread';
+  document.querySelector('#card-status h2').textContent = L.Status + ' and ' + L.Rfm.charAt(0).toLowerCase() + L.Rfm.slice(1);
+  document.querySelector('#card-health h2').textContent = L.Health;
+  document.querySelector('#card-risk h2').textContent = L.Risk;
+  $('footer').textContent = 'Endpoint inventory report by Alweys C//oud (alweys.ch), layout alweys-endpoint-inventory/1. Read-only: nothing in ' + product() + ' was changed.';
+
+  // ---- Tiles --------------------------------------------------------------------------------------------
+  var total = hosts.length;
+  var n = {
+    active: hosts.filter(function (h) { return h._seen === 'Active'; }).length,
+    stale: hosts.filter(function (h) { return h._seen === 'Stale'; }).length,
+    inactive: hosts.filter(function (h) { return h._seen === 'Inactive' || h._seen === 'Never'; }).length,
+    outdated: hosts.filter(function (h) { return h.SensorState === 'Outdated'; }).length,
+    contained: hosts.filter(function (h) { return /contain|isolat/i.test(h._status) && !/^normal$/i.test(h._status); }).length,
+    rfm: hosts.filter(function (h) { return h.Rfm === true; }).length
+  };
+  var rfmKnown = !allNull('Rfm');
+  var statusKnown = !allNull('Status');
+  [
+    { label: 'Hosts', value: total, note: 'in ' + product(), cls: '' },
+    { label: 'Active', value: n.active, note: 'seen in the last ' + activeDays + ' days · ' + pct(n.active, total), cls: 'good', f: ['Last seen: Active', function (h) { return h._seen === 'Active'; }] },
+    { label: 'Stale', value: n.stale, note: activeDays + '–' + staleDays + ' days · ' + pct(n.stale, total), cls: 'warn', f: ['Last seen: Stale', function (h) { return h._seen === 'Stale'; }] },
+    { label: 'Inactive', value: n.inactive, note: 'over ' + staleDays + ' days or never · ' + pct(n.inactive, total), cls: 'bad', f: ['Last seen: Inactive or never', function (h) { return h._seen === 'Inactive' || h._seen === 'Never'; }] },
+    { label: 'Outdated ' + L.Sensor.toLowerCase(), value: n.outdated, note: 'current is ' + (data.SensorRule || 'the latest') + ' · ' + pct(n.outdated, total), cls: n.outdated ? 'bad' : 'good', f: ['Outdated ' + L.Sensor.toLowerCase(), function (h) { return h.SensorState === 'Outdated'; }] },
+    { label: 'Contained', value: statusKnown ? n.contained : '–', note: statusKnown ? L.Status.toLowerCase() + ' on or pending' : 'not available', cls: statusKnown && n.contained ? 'warn' : 'neutral', f: statusKnown ? ['Contained or pending', function (h) { return /contain|isolat/i.test(h._status) && !/^normal$/i.test(h._status); }] : null },
+    { label: 'RFM', value: rfmKnown ? n.rfm : '–', note: rfmKnown ? L.Rfm.toLowerCase() : 'not available', cls: rfmKnown && n.rfm ? 'warn' : 'neutral', f: rfmKnown ? [L.Rfm, function (h) { return h.Rfm === true; }] : null }
+  ].forEach(function (t) {
+    var tile = el('div', 'tile ' + t.cls);
+    tile.appendChild(el('div', 'label', t.label));
+    tile.appendChild(el('div', 'value', typeof t.value === 'number' ? fmt(t.value) : t.value));
+    tile.appendChild(el('div', 'note', t.note));
+    if (t.f) {
+      tile.style.cursor = 'pointer';
+      tile.title = 'Show these hosts in the table';
+      tile.addEventListener('click', function () { setFacet(t.f[0], t.f[1]); });
+    }
+    $('tiles').appendChild(tile);
+  });
+
+  // ---- Bar list -----------------------------------------------------------------------------------------
+  function bars(parent, items, opts) {
+    opts = opts || {};
+    var max = Math.max.apply(null, items.map(function (i) { return i.value; }).concat([1]));
+    var box = el('div', 'bars');
+    items.forEach(function (i) {
+      var row = el('div', 'row');
+      row.tabIndex = 0;
+      row.setAttribute('role', 'button');
+      var name = el('div', 'name', i.label || i.name);
+      name.title = String(i.label || i.name);
+      var track = el('div', 'track');
+      var fill = el('div', 'fill' + (i.cls ? ' ' + i.cls : ''));
+      fill.style.width = (i.value * 100 / max) + '%';
+      track.appendChild(fill);
+      row.appendChild(name); row.appendChild(track);
+      row.appendChild(el('div', 'num', fmt(i.value) + ' · ' + pct(i.value, total)));
+      if (i.test) {
+        var go = function () { setFacet((opts.facet ? opts.facet + ': ' : '') + (i.label || i.name), i.test); };
+        row.addEventListener('click', go);
+        row.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+      }
+      box.appendChild(row);
+    });
+    parent.appendChild(box);
+  }
+  function top(items, max, otherLabel, otherTest) {
+    items.sort(byValue);
+    if (items.length <= max) { return items; }
+    var shown = items.slice(0, max - 1), rest = items.slice(max - 1);
+    var names = new Set(rest.map(function (r) { return r.name; }));
+    shown.push({ name: otherLabel + ' (' + rest.length + ')', value: rest.reduce(function (s, r) { return s + r.value; }, 0), cls: 'neutral', test: otherTest ? otherTest(names) : null });
+    return shown;
+  }
+  function table(parent, head, rows) {
+    var t = el('table'), tr = el('tr'), th, body = el('tbody');
+    head.forEach(function (h, i) { th = el('th', i === head.length - 1 ? 'n' : null, h); tr.appendChild(th); });
+    var thead = el('thead'); thead.appendChild(tr); t.appendChild(thead);
+    rows.forEach(function (r) {
+      var row = el('tr');
+      r.forEach(function (c, i) { row.appendChild(el('td', i === r.length - 1 ? 'n' : null, c)); });
+      body.appendChild(row);
+    });
+    t.appendChild(body); parent.appendChild(t);
+  }
+  function card(id) { var c = $(id); return { take: c.querySelector('.takeaway'), body: c.querySelector('.body') }; }
+  function na(parent, what) { parent.appendChild(el('p', 'na', what + ': not available from ' + product() + '.')); }
+
+  if (!total) {
+    ['card-platform', 'card-sensor', 'card-seen', 'card-status', 'card-health', 'card-risk', 'card-policy', 'card-group'].forEach(function (id) { card(id).take.textContent = 'No hosts.'; });
+  } else {
+    // ---- Hosts by platform ------------------------------------------------------------------------------
+    (function () {
+      var c = card('card-platform');
+      var p = count(hosts, function (h) { return has(h.Platform) ? h.Platform : 'Unknown'; }).sort(byValue);
+      p.forEach(function (i) { i.test = function (h) { return (has(h.Platform) ? h.Platform : 'Unknown') === i.name; }; });
+      c.take.textContent = plural(total, 'host') + ' on ' + plural(p.length, 'platform') + '; most run ' + p[0].name + ' (' + pct(p[0].value, total) + ').';
+      bars(c.body, p, { facet: 'Platform' });
+      var types = count(hosts, function (h) { return has(h.Type) ? h.Type : null; }).filter(function (t) { return t.name !== null; }).sort(byValue);
+      if (types.length) {
+        c.body.appendChild(el('div', 'sub', 'Host type'));
+        types.forEach(function (i) { i.test = function (h) { return h.Type === i.name; }; });
+        bars(c.body, types, { facet: 'Type' });
+      }
+      var os = count(hosts, function (h) { return (has(h.Platform) ? h.Platform : 'Unknown') + '\u0001' + (has(h.Os) ? h.Os : 'Unknown'); }).sort(byValue);
+      var d = el('details'); d.appendChild(el('summary', null, 'OS versions (' + os.length + ')'));
+      table(d, ['Platform', 'OS', 'Hosts'], os.map(function (o) { var s = o.name.split('\u0001'); return [s[0], s[1], fmt(o.value)]; }));
+      c.body.appendChild(d);
+    })();
+
+    // ---- Sensor version spread --------------------------------------------------------------------------
+    (function () {
+      var c = card('card-sensor');
+      var states = [
+        { name: 'Current', cls: 'good', color: 'var(--good)' },
+        { name: 'Outdated', cls: 'bad', color: 'var(--bad)' },
+        { name: 'Unknown', cls: 'neutral', color: 'var(--neutral)' }
+      ];
+      states.forEach(function (s) {
+        s.value = hosts.filter(function (h) { return (h.SensorState || 'Unknown') === s.name; }).length;
+        s.test = function (h) { return (h.SensorState || 'Unknown') === s.name; };
+      });
+      c.take.textContent = pct(states[0].value, total) + ' of hosts run a current ' + L.Sensor.toLowerCase() + ' (' + (data.SensorRule || 'current') + '); ' + plural(states[1].value, 'host') + ' run an outdated one.';
+      var stack = el('div', 'stack'), legend = el('div', 'legend');
+      states.forEach(function (s) {
+        if (!s.value) { return; }
+        var seg = el('div'); seg.style.width = (s.value * 100 / total) + '%'; seg.style.background = s.color; seg.title = s.name + ': ' + fmt(s.value);
+        seg.addEventListener('click', function () { setFacet(L.Sensor + ': ' + s.name, s.test); });
+        stack.appendChild(seg);
+        var lg = el('span', null, s.name + ' ' + fmt(s.value) + ' (' + pct(s.value, total) + ')'); lg.style.setProperty('--c', s.color);
+        lg.addEventListener('click', function () { setFacet(L.Sensor + ': ' + s.name, s.test); });
+        legend.appendChild(lg);
+      });
+      c.body.appendChild(stack); c.body.appendChild(legend);
+      var versions = count(hosts, function (h) { return has(h.SensorVersion) ? h.SensorVersion : 'Unknown'; });
+      var stateOf = {};
+      hosts.forEach(function (h) { var v = has(h.SensorVersion) ? h.SensorVersion : 'Unknown'; stateOf[v] = stateOf[v] === 'Outdated' ? 'Outdated' : (h.SensorState || 'Unknown'); });
+      versions.forEach(function (v) {
+        v.cls = stateOf[v.name] === 'Current' ? 'good' : stateOf[v.name] === 'Outdated' ? 'bad' : 'neutral';
+        v.test = function (h) { return (has(h.SensorVersion) ? h.SensorVersion : 'Unknown') === v.name; };
+      });
+      versions.sort(function (a, b) { return String(b.name).localeCompare(String(a.name), undefined, { numeric: true }); });
+      var shown = versions.length > 12 ? top(versions.slice(), 12, 'Other versions', function (names) { return function (h) { return names.has(has(h.SensorVersion) ? h.SensorVersion : 'Unknown'); }; }) : versions;
+      c.body.appendChild(el('div', 'sub', L.Sensor + ' versions (' + versions.length + ')'));
+      bars(c.body, shown, { facet: L.Sensor + ' version' });
+    })();
+
+    // ---- Last seen --------------------------------------------------------------------------------------
+    (function () {
+      var c = card('card-seen');
+      var buckets = [
+        { name: 'Active', label: 'Active (≤' + activeDays + ' days)', cls: 'good' },
+        { name: 'Stale', label: 'Stale (' + activeDays + '–' + staleDays + ' days)', cls: 'warn' },
+        { name: 'Inactive', label: 'Inactive (>' + staleDays + ' days)', cls: 'bad' },
+        { name: 'Never', label: 'Never seen', cls: 'neutral' }
+      ];
+      buckets.forEach(function (b) { b.value = hosts.filter(function (h) { return h._seen === b.name; }).length; b.test = function (h) { return h._seen === b.name; }; });
+      c.take.textContent = pct(buckets[0].value, total) + ' of hosts were seen in the last ' + activeDays + ' days; ' + plural(buckets[2].value + buckets[3].value, 'host') + ' not for over ' + staleDays + ' days or never.';
+      bars(c.body, buckets.filter(function (b) { return b.value || b.name !== 'Never'; }), { facet: 'Last seen' });
+    })();
+
+    // ---- Containment and RFM ----------------------------------------------------------------------------
+    (function () {
+      var c = card('card-status');
+      var st = count(hosts, function (h) { return h._status; }).sort(byValue);
+      st.forEach(function (s) {
+        s.cls = /^normal$/i.test(s.name) ? 'good' : /pending|lift/i.test(s.name) ? 'warn' : /contain|isolat/i.test(s.name) ? 'bad' : 'neutral';
+        s.test = function (h) { return h._status === s.name; };
+      });
+      var rfmText = rfmKnown ? plural(n.rfm, 'host') + ' in reduced functionality mode.' : '';
+      c.take.textContent = !statusKnown ? (rfmText || 'Not available from ' + product() + '.') :
+        (n.contained ? plural(n.contained, 'host') + ' contained or pending' : 'No host is contained') + (rfmText ? '; ' + rfmText : '.');
+      c.body.appendChild(el('div', 'sub', L.Status));
+      if (!statusKnown) { na(c.body, L.Status); } else { bars(c.body, st, { facet: L.Status }); }
+      c.body.appendChild(el('div', 'sub', L.Rfm));
+      if (!rfmKnown) { na(c.body, L.Rfm); } else {
+        var r = ['No', 'Yes', 'Unknown'].map(function (k) {
+          return { name: k, value: hosts.filter(function (h) { return h._rfm === k; }).length, cls: k === 'Yes' ? 'warn' : k === 'No' ? 'good' : 'neutral', test: function (h) { return h._rfm === k; } };
+        }).filter(function (i) { return i.value; });
+        bars(c.body, r, { facet: 'RFM' });
+      }
+    })();
+
+    // ---- Sensor health and exposure risk (optional fields) -----------------------------------------------
+    (function () {
+      var c = card('card-health');
+      if (allNull('Health')) { c.take.textContent = ''; na(c.body, L.Health); return; }
+      var items = count(hosts, function (h) { return h._health || 'Unknown'; }).sort(byValue);
+      items.forEach(function (i) {
+        i.cls = /^(active|healthy)$/i.test(i.name) ? 'good' : /^unknown$/i.test(i.name) ? 'neutral' : /impaired|misconfig/i.test(i.name) ? 'warn' : 'bad';
+        i.test = function (h) { return (h._health || 'Unknown') === i.name; };
+      });
+      var good = items.filter(function (i) { return i.cls === 'good'; }).reduce(function (s, i) { return s + i.value; }, 0);
+      c.take.textContent = pct(good, total) + ' of hosts report a healthy sensor; ' + plural(total - good, 'host') + ' do not or are unknown.';
+      bars(c.body, items, { facet: L.Health });
+    })();
+    (function () {
+      var c = card('card-risk');
+      if (allNull('Risk')) { c.take.textContent = ''; na(c.body, L.Risk); return; }
+      var order = ['High', 'Medium', 'Low', 'Informational', 'None', 'Unknown'];
+      var items = count(hosts, function (h) { return h._risk || 'Unknown'; });
+      items.sort(function (a, b) { var x = order.indexOf(a.name), y = order.indexOf(b.name); return (x < 0 ? 9 : x) - (y < 0 ? 9 : y) || byValue(a, b); });
+      items.forEach(function (i) {
+        i.cls = /^high$/i.test(i.name) ? 'bad' : /^medium$/i.test(i.name) ? 'warn' : /^(low|informational|none)$/i.test(i.name) ? 'good' : 'neutral';
+        i.test = function (h) { return (h._risk || 'Unknown') === i.name; };
+      });
+      var high = items.filter(function (i) { return /^high$/i.test(i.name); }).reduce(function (s, i) { return s + i.value; }, 0);
+      c.take.textContent = plural(high, 'host') + ' rated High (' + pct(high, total) + ' of hosts, ' + L.Risk.toLowerCase() + ').';
+      bars(c.body, items, { facet: L.Risk });
+    })();
+
+    // ---- Policy assignment ------------------------------------------------------------------------------
+    (function () {
+      var c = card('card-policy');
+      var lines = [];
+      ['PolicyA', 'PolicyB'].forEach(function (key) {
+        c.body.appendChild(el('div', 'sub', L[key]));
+        if (allNull(key)) { na(c.body, L[key]); return; }
+        var items = count(hosts, function (h) { return has(h[key]) ? String(h[key]) : 'None'; });
+        items.forEach(function (i) {
+          i.cls = i.name === 'None' ? 'bad' : /^Default/.test(i.name) ? 'neutral' : '';
+          i.test = function (h) { return (has(h[key]) ? String(h[key]) : 'None') === i.name; };
+        });
+        var none = items.filter(function (i) { return i.name === 'None'; });
+        lines.push(plural(items.length - none.length, L[key].toLowerCase().replace(/ policy$/, ' policy'), L[key].toLowerCase().replace(/ policy$/, ' policies')) + (none.length ? ' (' + plural(none[0].value, 'host') + ' without one)' : ''));
+        bars(c.body, top(items, 12, 'Other policies', function (names) { return function (h) { return names.has(has(h[key]) ? String(h[key]) : 'None'); }; }), { facet: L[key] });
+      });
+      c.take.textContent = lines.length ? 'Hosts are assigned to ' + lines.join(' and ') + '.' : 'Policy assignment is not available from ' + product() + '.';
+    })();
+
+    // ---- Groups and tags --------------------------------------------------------------------------------
+    (function () {
+      var c = card('card-group');
+      var g = count(hosts, function (h) { return h._groups.length ? h._groups : ['No group']; });
+      g.forEach(function (i) { i.cls = i.name === 'No group' ? 'neutral' : ''; i.test = function (h) { return i.name === 'No group' ? !h._groups.length : h._groups.indexOf(i.name) >= 0; }; });
+      var t = count(hosts, function (h) { return h._tags.length ? h._tags : ['No tag']; });
+      t.forEach(function (i) { i.cls = i.name === 'No tag' ? 'neutral' : ''; i.test = function (h) { return i.name === 'No tag' ? !h._tags.length : h._tags.indexOf(i.name) >= 0; }; });
+      var ungrouped = hosts.filter(function (h) { return !h._groups.length; }).length;
+      c.take.textContent = plural(g.filter(function (i) { return i.name !== 'No group'; }).length, L.Group.toLowerCase()) + ' and ' + plural(t.filter(function (i) { return i.name !== 'No tag'; }).length, 'tag') + '; ' + plural(ungrouped, 'host') + ' in no ' + L.Group.toLowerCase() + '. A host can be in several.';
+      c.body.appendChild(el('div', 'sub', L.Group + 's'));
+      if (allNull('Groups')) { na(c.body, L.Group + 's'); } else { bars(c.body, top(g, 15, 'Other groups', function (names) { return function (h) { return h._groups.some(function (x) { return names.has(x); }); }; }), { facet: L.Group }); }
+      c.body.appendChild(el('div', 'sub', 'Tags'));
+      if (allNull('Tags')) { na(c.body, 'Tags'); } else { bars(c.body, top(t, 15, 'Other tags', function (names) { return function (h) { return h._tags.some(function (x) { return names.has(x); }); }; }), { facet: 'Tag' }); }
+    })();
+  }
+
+  // ---- Host table ---------------------------------------------------------------------------------------
+  var PAGE = 250, shownRows = PAGE, sortKey = 'Name', sortDir = 1, query = '';
+  var headers = Array.prototype.slice.call(document.querySelectorAll('#hosts th'));
+  function sortValue(h, key) {
+    if (key === 'LastSeen') { return h._days === null ? Infinity : h._days; }
+    if (key === 'Group') { return h.Group.toLowerCase(); }
+    if (key === 'Status') { return h._status.toLowerCase(); }
+    if (key === 'Health') { return h._health ? h._health.toLowerCase() : '\uffff'; }
+    return has(h[key]) ? String(h[key]).toLowerCase() : '￿';
+  }
+  function ago(h) {
+    if (h._days === null) { return 'Never'; }
+    if (h._days < 1) { return 'Today'; }
+    var d = Math.floor(h._days);
+    return d === 1 ? '1 day ago' : fmt(d) + ' days ago';
+  }
+  function renderTable(reset) {
+    if (reset) { shownRows = PAGE; }
+    var list = hosts.filter(function (h) { return (!facet || facet.test(h)) && (!query || h._text.indexOf(query) >= 0); });
+    list.sort(function (a, b) {
+      var x = sortValue(a, sortKey), y = sortValue(b, sortKey);
+      if (typeof x === 'number' && typeof y === 'number') { return (x - y) * sortDir; }
+      return String(x).localeCompare(String(y), undefined, { numeric: true }) * sortDir;
+    });
+    headers.forEach(function (th) { th.setAttribute('aria-sort', th.dataset.key === sortKey ? (sortDir > 0 ? 'ascending' : 'descending') : 'none'); });
+    var body = document.querySelector('#hosts tbody');
+    body.textContent = '';
+    var frag = document.createDocumentFragment();
+    list.slice(0, shownRows).forEach(function (h) {
+      var tr = el('tr');
+      var name = el('td', null, h.Name || '(no name)');
+      tr.appendChild(name);
+      var os = el('td', null, [h.Os, h.Platform && h.Os && String(h.Os).indexOf(h.Platform) < 0 ? '(' + h.Platform + ')' : null].filter(has).join(' ') || h.Platform || '');
+      if (h.Type) { os.title = h.Type; }
+      tr.appendChild(os);
+      var sv = el('td', h.SensorState === 'Current' ? 't-good' : h.SensorState === 'Outdated' ? 't-bad' : 't-muted', has(h.SensorVersion) ? h.SensorVersion : 'Unknown');
+      sv.title = h.SensorState || 'Unknown';
+      if (h.SensorState === 'Outdated') { sv.appendChild(el('span', 'badge', 'outdated')); }
+      tr.appendChild(sv);
+      var seen = el('td', h._seen === 'Active' ? null : h._seen === 'Stale' ? 't-warn' : 't-bad', ago(h));
+      if (h.LastSeen) { seen.title = String(h.LastSeen).replace('T', ' ').replace(/(\.\d+)?Z$/, ' UTC'); }
+      tr.appendChild(seen);
+      var st = el('td', !has(h.Status) ? 't-muted' : /^normal$/i.test(h._status) ? null : /contain|isolat/i.test(h._status) ? 't-bad' : 't-muted', has(h.Status) ? h._status : '–');
+      if (h.Rfm === true) { st.appendChild(el('span', 'badge t-warn', 'RFM')); }
+      tr.appendChild(st);
+      var hl = el('td', !h._health ? 't-muted' : /^(active|healthy)$/i.test(h._health) ? null : /impaired|misconfig/i.test(h._health) ? 't-warn' : 't-bad', h._health || '\u2013');
+      if (h._risk) { hl.appendChild(el('span', 'badge ' + (/^high$/i.test(h._risk) ? 't-bad' : /^medium$/i.test(h._risk) ? 't-warn' : 't-muted'), 'risk ' + h._risk.toLowerCase())); }
+      tr.appendChild(hl);
+      var grp = el('td', h.Group ? null : 't-muted', h.Group || '–');
+      if (h._tags.length) { grp.title = 'Tags: ' + h._tags.join(', '); }
+      tr.appendChild(grp);
+      frag.appendChild(tr);
+    });
+    body.appendChild(frag);
+    $('count').textContent = (list.length === total ? plural(total, 'host') : fmt(list.length) + ' of ' + plural(total, 'host')) + (list.length > shownRows ? ', showing ' + fmt(shownRows) : '');
+    $('more').hidden = list.length <= shownRows;
+    var f = $('filter'); f.textContent = '';
+    if (facet) {
+      var chip = el('span', 'chip', facet.label);
+      var x = el('button', null, '×'); x.type = 'button'; x.title = 'Clear the filter'; x.setAttribute('aria-label', 'Clear the filter ' + facet.label);
+      x.addEventListener('click', function () { facet = null; renderTable(true); });
+      chip.appendChild(x); f.appendChild(chip);
+    }
+  }
+  headers.forEach(function (th) {
+    th.tabIndex = 0;
+    var go = function () { if (sortKey === th.dataset.key) { sortDir = -sortDir; } else { sortKey = th.dataset.key; sortDir = 1; } renderTable(false); };
+    th.addEventListener('click', go);
+    th.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+  });
+  var timer = null;
+  $('search').addEventListener('input', function (e) {
+    clearTimeout(timer);
+    timer = setTimeout(function () { query = e.target.value.trim().toLowerCase(); renderTable(true); }, 120);
+  });
+  $('more').addEventListener('click', function () { shownRows += PAGE; renderTable(false); });
+  renderTable(true);
+})();
+</script>
+</body>
+</html>

@@ -17,7 +17,8 @@ Install-MtPack weyCC81/ch.alweys.maester-pack-wey/crowdstrike
 ```
 
 In the Falcon console, create an API client under **Support and resources > API clients and keys** with **Read**
-on **Prevention policies** and **Sensor update policies**, and nothing else. Then connect and run, with the cloud
+on **Prevention policies** and **Sensor update policies**, and for the inventory on **Hosts** and **Host groups**,
+and nothing else. Then connect and run, with the cloud
 of your CID (`us-1`, `us-2`, `eu-1`, `us-gov-1` or `us-gov-2`):
 
 ```powershell
@@ -40,6 +41,18 @@ skipped and names the scope.
 | --- | --- |
 | MP.WEY.FALCON.1001 | **Prevention policies block malware, not only detect it.** One result per enabled prevention policy: Cloud-based anti-malware, Cloud anti-malware for Microsoft Office files and Sensor-based anti-malware prevent at Moderate or higher |
 | MP.WEY.FALCON.1002 | **Sensor update policies keep the sensor up to date and uninstall-protected.** One result per enabled sensor update policy: sensor version updates are on, at n-2 or newer (automatic or pinned), and uninstall protection is on (Windows and Mac) |
+| MP.WEY.FALCON.1003 | **CrowdStrike Falcon inventory** (information). Summarises the host estate and adds the report described below |
+
+### The inventory report
+
+MP.WEY.FALCON.1003 adds **CrowdStrike Falcon inventory** to the Maester report (open it with the button
+**CrowdStrike Falcon inventory report** on the 1003 result, or from the CrowdStrike Falcon pack's page in the left menu): totals; hosts by platform, type and OS version; the sensor version spread (current, n-2 or newer, or
+outdated); last seen (active up to 7 days, stale up to 30, inactive); containment and reduced functionality mode;
+prevention and sensor update policy assignment; host groups and tags; and a host table to search and sort. Click a
+bar or a tile to list its hosts. It is one HTML file with nothing loaded from the network
+([assets/inventory-report.html](assets/inventory-report.html)), with the same layout as the Defender for Endpoint
+inventory, so two estates can be compared side by side. Without **Host groups: Read** it shows group IDs instead
+of names.
 
 Not checked: **Show Falcon icon**. It is a setting of the separate **System tray policies**
 (`/policies/system-tray` in the console), which neither the Falcon API reference nor PSFalcon 2.2.9 offers to read.
@@ -50,7 +63,8 @@ Change the settings in your `maester-config.json`, or leave out a policy:
 {
   "TestSettings": [
     { "Id": "MP.WEY.FALCON.1001", "Parameters": { "MinimumPreventionLevel": "AGGRESSIVE" } },
-    { "Id": "MP.WEY.FALCON.1002", "Parameters": { "MaximumReleasesBehind": 1 } }
+    { "Id": "MP.WEY.FALCON.1002", "Parameters": { "MaximumReleasesBehind": 1 } },
+    { "Id": "MP.WEY.FALCON.1003", "Parameters": { "ActiveDays": 14, "StaleDays": 60 } }
   ]
 }
 ```
@@ -62,8 +76,8 @@ Change the settings in your `maester-config.json`, or leave out a policy:
 - **Service**: `WEY.FALCON.Api`, the pack's own connector ([connector/Connect-WeyFalcon.ps1](connector/Connect-WeyFalcon.ps1)).
 - **Module**: PSFalcon 2.2.9 from the PowerShell Gallery, saved and pinned by Maester at install. The pack uses
   only its token and reading commands: `Request-FalconToken`, `Test-FalconToken`, `Revoke-FalconToken` (on
-  disconnect), `Get-FalconPreventionPolicy`,
-  `Get-FalconSensorUpdatePolicy` and `Get-FalconBuild`
+  disconnect), `Get-FalconPreventionPolicy`, `Get-FalconSensorUpdatePolicy`, `Get-FalconBuild`, `Get-FalconHost`
+  and `Get-FalconHostGroup`
   ([helpers/Invoke-WeyFalconRequest.ps1](helpers/Invoke-WeyFalconRequest.ps1)).
 - **Network**: the Falcon API host of your cloud, through the module: `api.crowdstrike.com`,
   `api.us-2.crowdstrike.com`, `api.eu-1.crowdstrike.com`, `api.laggar.gcw.crowdstrike.com` or
@@ -89,9 +103,10 @@ Write what changed under `## Unreleased` in [CHANGELOG.md](CHANGELOG.md) and rai
 | `maester-pack.json` | The manifest: ID, code, version, the suite, helpers, the connector and what the pack uses |
 | `maester-pack.guide.json` | How to install, connect and run, for the pack's page on packs.maester.cloud |
 | `tests/` | The suite: `suite.json`, and one `Test.<ID>.ps1` and `Test.<ID>.md` per test |
-| `helpers/` | Giving the loaded PSFalcon module a token, reading with a scope check, and plain-text names |
+| `helpers/` | Giving the loaded PSFalcon module a token, reading with a scope check, plain-text names, and the inventory data and report |
 | `connector/` | `Connect-`, `Test-` and `Disconnect-WEYFalcon` |
 | `assets/banner.png` | The image the pack index shows when it features the pack |
+| `assets/inventory-report.html` | The inventory report page, with sample data: open it in a browser to see the layout |
 
 Security issues: see the [security policy](../SECURITY.md).
 

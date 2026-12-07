@@ -2,6 +2,18 @@
 
 Every release of the pack, newest first. Install-MtPack shows the version; Update-MtPack moves to a newer one.
 
+## 1.1.0
+
+- **New: MP.WEY.FALCON.1003, CrowdStrike Falcon inventory** (information). Reads the hosts read-only
+  (`Get-FalconHost -Detailed -All`), writes a one-paragraph summary and adds the report **CrowdStrike Falcon
+  inventory** to the Maester report: totals, hosts by platform, the sensor version spread (current or outdated),
+  last seen (active up to 7 days, stale up to 30, inactive), containment and reduced functionality mode, prevention
+  and sensor update policy assignment, host groups and tags, and a host table to search and sort. It has the same
+  layout as the Defender for Endpoint inventory, so two estates can be compared side by side.
+- The inventory needs the API scope **Hosts: Read** (the test is skipped and names it otherwise). **Host groups:
+  Read** adds group names; without it the report shows group IDs.
+- New test settings `ActiveDays` and `StaleDays`; `MaximumReleasesBehind` also sets what 1003 counts as current.
+
 ## 1.0.2
 
 - **Disconnecting revokes the token.** `Disconnect-Maester` now calls `Revoke-FalconToken`: Falcon ends the
