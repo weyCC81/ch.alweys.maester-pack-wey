@@ -47,11 +47,42 @@ MP.WEY.MDE.1001, or from the pack's page in the left menu.
 | `ClientSecret` | | A client secret of the app, as a SecureString or a string |
 | `CertificateThumbprint` | | Or: the thumbprint of a certificate of the app in `Cert:\CurrentUser\My` or `Cert:\LocalMachine\My` |
 | `Certificate` | | Or: the certificate itself, an `X509Certificate2` with its private key |
-| `Region` | `Global` | The API host: `Global` (api.security.microsoft.com), or `US`, `EU`, `UK`, `AU` for the host of your data region |
+| `UseGitHubOidc` | `false` | In a GitHub Actions workflow: sign in with the workflow's OIDC token instead of a secret or certificate (see below) |
+| `Region` | `Global` | The API host: `Global` (api.security.microsoft.com), or a regional host closer to your data for better performance: `US`, `EU`, `UK`, `AU`, `SWA`, `INA`, `AEA` (`<region>.api.security.microsoft.com`) |
 
 For unattended runs, put the values in `MAESTER_WEY_MDE_API_TENANTID`, `MAESTER_WEY_MDE_API_CLIENTID` and
 `MAESTER_WEY_MDE_API_CLIENTSECRET` (or `..._CERTIFICATETHUMBPRINT`, and `..._REGION`) instead of `-ServiceSetting`.
 Keep the secret out of `maester-config.json`. Without a connection the test is skipped.
+
+### GitHub Actions without a secret (OIDC)
+
+A GitHub Actions workflow can sign in with no client secret or certificate (workload identity federation):
+
+1. In the app registration, under **Certificates & secrets > Federated credentials > Add credential**, pick
+   **GitHub Actions deploying Azure resources** (or **Other issuer**) with the issuer
+   `https://token.actions.githubusercontent.com`, the subject of your workflow, for example
+   `repo:<owner>/<repo>:ref:refs/heads/main` (or `repo:<owner>/<repo>:environment:<name>` for a job with an
+   environment), and the audience `api://AzureADTokenExchange`.
+2. Give the job `permissions: id-token: write` and set the connection with environment variables:
+
+```yaml
+permissions:
+  contents: read
+  id-token: write
+env:
+  MAESTER_WEY_MDE_API_TENANTID: <tenant id>
+  MAESTER_WEY_MDE_API_CLIENTID: <client id>
+  MAESTER_WEY_MDE_API_USEGITHUBOIDC: 'true'
+steps:
+  - shell: pwsh
+    run: |
+      Install-MtPack weyCC81/ch.alweys.maester-pack-wey/defender
+      Connect-Maester -Service WEY.MDE.Api
+      Invoke-Maester -Pack WEY.MDE -SkipBuiltIn
+```
+
+Every token request (at connect and when the token is renewed) asks GitHub for a fresh ID token, which lives
+only a few minutes. Without `id-token: write` the connection fails and says so.
 
 ## Tests
 
@@ -72,6 +103,11 @@ repository, so two estates can be compared side by side:
 - devices by device group and by tag;
 - a device table to search and sort.
 
+The isolation and reduced functionality mode columns of the shared layout stay empty: Defender reports isolation
+only through `GET /api/machineactions`, which needs `Machine.ReadWrite.All`, and the pack asks for read permissions
+only. A tenant with no recently seen devices (`/api/machines` answers 404) gets a summary of zero devices, not an
+error.
+
 Change the buckets, or list the devices Defender only discovered on the network, in your `maester-config.json`:
 
 ```json
@@ -89,9 +125,10 @@ Change the buckets, or list the devices Defender only discovered on the network,
 - **Services**: `WEY.MDE.Api`, the pack's own connector ([connector/Connect-WeyMde.ps1](connector/Connect-WeyMde.ps1)).
   No Microsoft Graph connection is needed.
 - **Permission**: the application permission `Machine.Read.All` of WindowsDefenderATP, read-only.
-- **Network**: `login.microsoftonline.com` for the token (one POST, which changes nothing), and the Defender for
-  Endpoint API host (`api.security.microsoft.com` or `api-us`, `api-eu`, `api-uk`, `api-au`) with `GET` requests
-  only: `/api/machines` and `/api/deviceavinfo`. A next page is followed only on the same host.
+- **Network**: `login.microsoftonline.com` for the token (one POST, which changes nothing); with `UseGitHubOidc`,
+  the GitHub Actions ID token host (`*.actions.githubusercontent.com`, one GET); and the Defender for
+  Endpoint API host (`api.security.microsoft.com`, or `us.`, `eu.`, `uk.`, `au.`, `swa.`, `ina.` or
+  `aea.api.security.microsoft.com`) with `GET` requests only: `/api/machines` and `/api/deviceavinfo`. A next page is followed only on the same host.
 - **Modules**: none.
 - **Tenant writes**: none.
 

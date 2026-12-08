@@ -31,7 +31,7 @@ function Invoke-WEYMdeRequest {
     $state = Get-MtConnectionState -Service WEY.MDE.Api
     if (-not $state) { throw 'Not connected to Microsoft Defender for Endpoint. Run Connect-Maester -Service WEY.MDE.Api first.' }
     $apiHost = [string]$state.ApiHost
-    if ($apiHost -notmatch '^api(-(us|eu|uk|au))?\.security\.microsoft\.com$') { throw "The connection names an unexpected API host: $apiHost." }
+    if ($apiHost -notmatch '^((us|eu|uk|au|swa|ina|aea)\.)?api\.security\.microsoft\.com$') { throw "The connection names an unexpected API host: $apiHost." }
 
     $pairs = foreach ($k in $Query.Keys) { [uri]::EscapeDataString([string]$k) + '=' + [uri]::EscapeDataString([string]$Query[$k]) }
     $uri = "https://$apiHost$Path" + $(if ($pairs) { '?' + ($pairs -join '&') } else { '' })
@@ -62,6 +62,8 @@ function Invoke-WEYMdeRequest {
         if ($status -lt 200 -or $status -ge 300) {
             $message = if ($response.error.message) { [string]$response.error.message } else { '' }
             $reason = switch ($status) { 400 { 'Bad Request' } 401 { 'Unauthorized' } 403 { 'Forbidden' } 404 { 'Not Found' } 429 { 'Too Many Requests' } default { 'Error' } }
+            # /api/machines answers 404 when the tenant has no recent devices: an empty list, not an error.
+            if ($status -eq 404 -and $Path -eq '/api/machines') { return }
             throw "$status ${reason}: GET $Path failed. $message".Trim()
         }
 

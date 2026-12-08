@@ -3,8 +3,8 @@
   "Id": "weycc81.defender",
   "Guid": "cafc54a4-b59f-4020-ab25-27029ca20743",
   "Name": "Microsoft Defender for Endpoint inventory",
-  "Description": "Adds an inventory report of the Microsoft Defender for Endpoint device estate to the Maester report: totals, platforms, antivirus platform versions, last seen, sensor health, antivirus mode, risk score, device groups and tags, and a searchable device table. Works with Defender for Business and Defender for Endpoint Plan 1 and 2. Reads the Defender for Endpoint API with a read-only app and changes nothing. By Alweys C//oud (alweys.ch).",
-  "Version": "1.0.0",
+  "Description": "Adds an inventory report of the Microsoft Defender for Endpoint device estate to the Maester report: totals, platforms, antivirus platform versions, last seen, sensor health, antivirus mode, risk score, device groups and tags, and a searchable device table. Works with Defender for Business and Defender for Endpoint Plan 1 and 2. Reads the Defender for Endpoint API with a read-only app (secret, certificate or GitHub Actions OIDC) and changes nothing. By Alweys C//oud (alweys.ch).",
+  "Version": "1.1.0",
   "Publisher": "weycc81",
   "License": "MIT",
   "Homepage": "https://github.com/weyCC81/ch.alweys.maester-pack-wey/tree/main/defender",
@@ -37,11 +37,15 @@
     "TenantWrites": [],
     "Network": [
       "login.microsoftonline.com",
+      "*.actions.githubusercontent.com",
       "api.security.microsoft.com",
-      "api-us.security.microsoft.com",
-      "api-eu.security.microsoft.com",
-      "api-uk.security.microsoft.com",
-      "api-au.security.microsoft.com"
+      "us.api.security.microsoft.com",
+      "eu.api.security.microsoft.com",
+      "uk.api.security.microsoft.com",
+      "au.api.security.microsoft.com",
+      "swa.api.security.microsoft.com",
+      "ina.api.security.microsoft.com",
+      "aea.api.security.microsoft.com"
     ],
     "Modules": []
   },

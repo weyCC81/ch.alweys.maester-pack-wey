@@ -16,7 +16,7 @@
         "Command": "Connect-Maester -Service WEY.MDE.Api -ServiceSetting @{ TenantId = '<tenant id>'; ClientId = '<client id>'; ClientSecret = (Read-Host -AsSecureString 'Client secret') }"
       },
       {
-        "Text": "Or with a certificate of the app in your certificate store, on the API host of your data region (Global, US, EU, UK or AU).",
+        "Text": "Or with a certificate of the app in your certificate store, on the API host closer to your data (Global, US, EU, UK, AU, SWA, INA or AEA).",
         "Command": "Connect-Maester -Service WEY.MDE.Api -ServiceSetting @{ TenantId = '<tenant id>'; ClientId = '<client id>'; CertificateThumbprint = '<thumbprint>'; Region = 'EU' }"
       }
     ]
@@ -48,7 +48,7 @@
   },
   "AppOnly": {
     "Supported": true,
-    "Text": "Runs unattended with MAESTER_WEY_MDE_API_TENANTID, MAESTER_WEY_MDE_API_CLIENTID and MAESTER_WEY_MDE_API_CLIENTSECRET (or MAESTER_WEY_MDE_API_CERTIFICATETHUMBPRINT), and MAESTER_WEY_MDE_API_REGION when needed. The pack always signs in as the app; no Microsoft Graph connection is needed."
+    "Text": "Runs unattended with MAESTER_WEY_MDE_API_TENANTID, MAESTER_WEY_MDE_API_CLIENTID and MAESTER_WEY_MDE_API_CLIENTSECRET (or MAESTER_WEY_MDE_API_CERTIFICATETHUMBPRINT), and MAESTER_WEY_MDE_API_REGION when needed. In GitHub Actions, MAESTER_WEY_MDE_API_USEGITHUBOIDC = true signs in with no secret: the job needs permissions: id-token: write, and the app a federated credential with the issuer https://token.actions.githubusercontent.com, the subject of the workflow (for example repo:<owner>/<repo>:ref:refs/heads/main) and the audience api://AzureADTokenExchange. The pack always signs in as the app; no Microsoft Graph connection is needed."
   },
   "Support": {
     "Pack": "https://github.com/weyCC81/ch.alweys.maester-pack-wey/issues"
