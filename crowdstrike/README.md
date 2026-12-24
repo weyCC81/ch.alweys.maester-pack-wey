@@ -54,6 +54,22 @@ bar or a tile to list its hosts. It is one HTML file with nothing loaded from th
 inventory, so two estates can be compared side by side. Without **Host groups: Read** it shows group IDs instead
 of names.
 
+#### Last signed-in user (optional, off by default)
+
+With the test setting `IncludeUser` the host table also has a **User** column, to search and sort: the user who last
+signed in to the host, **not its owner**. The sign-in time is in the cell's tooltip.
+
+```json
+{ "TestSettings": [ { "Id": "MP.WEY.FALCON.1003", "Parameters": { "IncludeUser": true } } ] }
+```
+
+- It needs no scope beyond **Hosts: Read**. The user comes from the host record, which Falcon updates about once a
+  week. For hosts without one, the pack reads the recent interactive logins, with one request per 10 hosts.
+- If the users cannot be read, the report is still written and says why and how many hosts have no user.
+- **Privacy:** user names are personal data. With the setting on they are in the Maester report, and in every mail,
+  message, pipeline artifact or file share copy made from it. Check that you may process them, and who can open the
+  report, before you turn it on. With it off, the pack reads no login history and the report has no user fields.
+
 Not checked: **Show Falcon icon**. It is a setting of the separate **System tray policies**
 (`/policies/system-tray` in the console), which neither the Falcon API reference nor PSFalcon 2.2.9 offers to read.
 

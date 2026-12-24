@@ -1,3 +1,86 @@
+function ConvertTo-WEYFalconUtcText {
+    <#
+    .SYNOPSIS
+    Returns a time from Falcon as ISO 8601 UTC text, or $null when it is empty, unreadable or a zero date.
+    #>
+    [CmdletBinding()]
+    [OutputType([string])]
+    param(
+        # The time, as text or already converted to a DateTime.
+        [Parameter(Position = 0)]
+        [AllowNull()]
+        [object] $Time
+    )
+
+    $utc = [datetime]::MinValue
+    if ($Time -is [datetime]) {
+        $utc = if ($Time.Kind -eq [System.DateTimeKind]::Unspecified) { [datetime]::SpecifyKind($Time, [System.DateTimeKind]::Utc) } else { $Time.ToUniversalTime() }
+    } elseif (-not [datetime]::TryParse([string]$Time, [cultureinfo]::InvariantCulture, [System.Globalization.DateTimeStyles]'AdjustToUniversal, AssumeUniversal', [ref]$utc)) {
+        return $null
+    }
+    if ($utc.Year -lt 1971) { return $null }
+    $utc.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", [cultureinfo]::InvariantCulture)
+}
+
+function Get-WEYFalconLastUser {
+    <#
+    .SYNOPSIS
+    Returns { Users; Failure }: the last signed-in user per host ID, and why some could not be read (or $null).
+
+    .DESCRIPTION
+    The host record has the last user (last_login_user, last_login_timestamp), so most hosts need no extra call.
+    For desktop and server hosts whose record has none, it reads the recent interactive logins
+    (Get-FalconHost -Login, Hosts: Read), which Falcon answers for 10 hosts per request, and takes the latest.
+
+    The user is who signed in last, not the owner of the host. The name is kept as Falcon gives it: with the
+    domain (DOMAIN\name) when Falcon has it there. A field Falcon leaves out gives no user, not an error.
+    #>
+    [CmdletBinding()]
+    [OutputType([pscustomobject])]
+    param(
+        # The host records from Get-FalconHost -Detailed.
+        [Parameter(Mandatory)]
+        [AllowEmptyCollection()]
+        [object[]] $HostRecord
+    )
+
+    $users = @{}
+    $missing = [System.Collections.Generic.List[string]]::new()
+    foreach ($h in $HostRecord) {
+        $id = [string]$h.device_id
+        $name = ([string]$h.last_login_user).Trim()
+        if ($name) {
+            $users[$id] = [pscustomobject]@{ User = $name; Seen = ConvertTo-WEYFalconUtcText $h.last_login_timestamp }
+        } elseif ($id -match '^[a-fA-F0-9]{32}$' -and [string]$h.platform_name -in 'Windows', 'Mac', 'Linux') {
+            $missing.Add($id)
+        }
+    }
+
+    $failure = $null
+    if ($missing.Count) {
+        try {
+            $read = Get-WEYFalconData -Command Get-FalconHost -Scope 'Hosts: Read' -Parameter @{ Id = $missing.ToArray(); Login = $true } -AllowPartial
+            $failure = $read.Failure
+            foreach ($item in $read.Items) {
+                $id = [string]$item.device_id
+                # The ISO text sorts by time; a login without a time comes last.
+                $latest = @($item.recent_logins | Where-Object { ([string]$_.user_name).Trim() } |
+                        ForEach-Object { [pscustomobject]@{ User = ([string]$_.user_name).Trim(); Seen = ConvertTo-WEYFalconUtcText $_.login_time } } |
+                        Sort-Object { [string]$_.Seen } -Descending)
+                if ($id -and $latest.Count) { $users[$id] = $latest[0] }
+            }
+        } catch {
+            $failure = [string]$_.Exception.Message
+        }
+    }
+    if ($failure) {
+        $failure = if ($failure -match '\b403\b|access denied|authorization failed') { 'the API client may not read the login history (it needs the API scope Hosts: Read)' }
+        elseif ($failure -match '\b429\b|rate limit|too many requests') { 'Falcon limited the number of requests; run the test again later' }
+        else { "Falcon answered with an error: $(ConvertTo-WEYFalconPlainText $(if ($failure -match '"message":\s*"([^"]+)"') { $Matches[1] } else { $failure }))" }
+    }
+    [pscustomobject]@{ Users = $users; Failure = $failure }
+}
+
 function Get-WEYFalconInventoryData {
     <#
     .SYNOPSIS
@@ -14,6 +97,9 @@ function Get-WEYFalconInventoryData {
 
     A missing optional scope does not skip the test: the report shows IDs instead of names, or Unknown, and says
     which scope to add. Hidden hosts are left out, as in the Falcon console.
+
+    With -IncludeUser each host also gets User and UserSeen, the last signed-in user. Without it no user is read
+    or put in the data.
     #>
     [CmdletBinding()]
     [OutputType([hashtable])]
@@ -26,7 +112,10 @@ function Get-WEYFalconInventoryData {
         [int] $ActiveDays = 7,
 
         # A host seen within this many days (and not active) is stale; older ones are inactive.
-        [int] $StaleDays = 30
+        [int] $StaleDays = 30,
+
+        # Add the last signed-in user of each host. User names are personal data.
+        [bool] $IncludeUser = $false
     )
 
     $read = Get-WEYFalconData -Command Get-FalconHost -Scope 'Hosts: Read' -Parameter @{ Detailed = $true; All = $true }
@@ -71,6 +160,16 @@ function Get-WEYFalconInventoryData {
         }
     }
 
+    $lastUser = if ($IncludeUser) { Get-WEYFalconLastUser -HostRecord $hosts }
+    if ($IncludeUser) {
+        $without = @($hosts | Where-Object { -not $lastUser.Users.ContainsKey([string]$_.device_id) }).Count
+        if ($lastUser.Failure) {
+            $notes.Add("Last signed-in users could not be read completely: $($lastUser.Failure). $without of $($hosts.Count) hosts have no user data.")
+        } elseif ($without) {
+            $notes.Add("Falcon gave no last signed-in user for $without of $($hosts.Count) hosts.")
+        }
+    }
+
     $items = foreach ($h in $hosts) {
         $platform = [string]$h.platform_name
         $version = [string]$h.agent_version
@@ -96,7 +195,7 @@ function Get-WEYFalconInventoryData {
         $os = if ($h.os_version) { [string]$h.os_version } elseif ($h.os_product_name) { [string]$h.os_product_name } else { $null }
         $tags = @($h.tags | Where-Object { $_ } | ForEach-Object { [string]$_ -replace '^FalconGroupingTags/', 'Falcon: ' -replace '^SensorGroupingTags/', 'Sensor: ' })
 
-        [ordered]@{
+        $item = [ordered]@{
             Name          = $(if ($h.hostname) { [string]$h.hostname } else { [string]$h.device_id })
             Platform      = $(if ($platform) { $platform } else { $null })
             Os            = $os
@@ -114,6 +213,13 @@ function Get-WEYFalconInventoryData {
             Health        = $null
             Risk          = $null
         }
+        # Only when asked for: otherwise the report's data has no user fields at all.
+        if ($IncludeUser) {
+            $user = $lastUser.Users[[string]$h.device_id]
+            $item['User'] = $(if ($user) { $user.User } else { $null })
+            $item['UserSeen'] = $(if ($user) { $user.Seen } else { $null })
+        }
+        $item
     }
 
     $state = Get-MtConnectionState -Service WEY.FALCON.Api
@@ -121,16 +227,17 @@ function Get-WEYFalconInventoryData {
     if ($state.MemberCid) { $tenant += ", member CID $($state.MemberCid)" }
 
     @{
-        Schema      = 'alweys-endpoint-inventory/1'
-        Product     = 'CrowdStrike Falcon'
-        Tenant      = $tenant
-        Generated   = [datetime]::UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'")
-        ActiveDays  = $ActiveDays
-        StaleDays   = $StaleDays
-        SensorRule  = $(if ($MaximumReleasesBehind -eq 0) { 'the latest release (n)' } else { "n-$MaximumReleasesBehind or newer" })
-        Labels      = [ordered]@{ Sensor = 'Sensor'; Status = 'Containment'; Rfm = 'Reduced functionality mode'; PolicyA = 'Prevention policy'; PolicyB = 'Sensor update policy'; Group = 'Host group'; Health = 'Sensor health'; Risk = 'Exposure risk' }
-        Notes       = @($notes)
-        Hosts       = @($items)
+        Schema        = 'alweys-endpoint-inventory/1'
+        Product       = 'CrowdStrike Falcon'
+        Tenant        = $tenant
+        Generated     = [datetime]::UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'")
+        ActiveDays    = $ActiveDays
+        StaleDays     = $StaleDays
+        UsersIncluded = $IncludeUser
+        SensorRule    = $(if ($MaximumReleasesBehind -eq 0) { 'the latest release (n)' } else { "n-$MaximumReleasesBehind or newer" })
+        Labels        = [ordered]@{ Sensor = 'Sensor'; Status = 'Containment'; Rfm = 'Reduced functionality mode'; PolicyA = 'Prevention policy'; PolicyB = 'Sensor update policy'; Group = 'Host group'; Health = 'Sensor health'; Risk = 'Exposure risk' }
+        Notes         = @($notes)
+        Hosts         = @($items)
     }
 }
 

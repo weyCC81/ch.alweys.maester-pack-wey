@@ -34,12 +34,15 @@
 
         # How many releases a sensor may be behind the latest (n) and still count as current.
         [ValidateRange(0, 2)]
-        [int] $MaximumReleasesBehind = 2
+        [int] $MaximumReleasesBehind = 2,
+
+        # Show the last signed-in user of each host in the report. Off by default: user names are personal data.
+        [bool] $IncludeUser = $false
     )
 
     if ($StaleDays -lt $ActiveDays) { $StaleDays = $ActiveDays }
     Connect-WEYFalconModule
-    $data = Get-WEYFalconInventoryData -MaximumReleasesBehind $MaximumReleasesBehind -ActiveDays $ActiveDays -StaleDays $StaleDays
+    $data = Get-WEYFalconInventoryData -MaximumReleasesBehind $MaximumReleasesBehind -ActiveDays $ActiveDays -StaleDays $StaleDays -IncludeUser $IncludeUser
     # Without Hosts: Read the test has been skipped and says which scope to add.
     if (-not $data) { return }
 
@@ -69,6 +72,7 @@
         "**$contained** are network-contained or pending, and **$rfm** run in reduced functionality mode."
     }
     $result += "`n`nOpen the charts and the host table with the button **CrowdStrike Falcon inventory report** on this result, or from the page of the pack CrowdStrike Falcon in the left menu."
+    if ($IncludeUser) { $result += "`n`nThe host table shows the last signed-in user of each host (not necessarily its owner). User names are personal data: take care where you send this report." }
     foreach ($note in $data.Notes) { $result += "`n`n$note" }
 
     Add-MtTestResultDetail -Result $result

@@ -2,6 +2,15 @@
 
 Every release of the pack, newest first. Install-MtPack shows the version; Update-MtPack moves to a newer one.
 
+## 1.2.0
+
+- **The inventory's host table has a Tags column**, to search and sort. Long tag lists wrap.
+- **New test setting `IncludeUser`** (MP.WEY.FALCON.1003, off by default): adds a **User** column with the last
+  signed-in user of each host, which is not necessarily its owner, and the sign-in time in the tooltip. It needs no
+  scope beyond Hosts: Read. If the users cannot be read, the report is still written and says why.
+- User names are personal data: with `IncludeUser` on they are in the Maester report and in every mail or artifact
+  made from it. With it off, the pack reads no login history and the report has no user fields.
+
 ## 1.1.0
 
 - **New: MP.WEY.FALCON.1003, CrowdStrike Falcon inventory** (information). Reads the hosts read-only

@@ -12,7 +12,7 @@ The report shows:
 - containment and reduced functionality mode;
 - the prevention and sensor update policy each host has;
 - hosts by host group and tag;
-- a host table (name, OS, sensor version, last seen, status, host group) to search and sort. Click a bar or a
+- a host table (name, OS, sensor version, last seen, status, health, host group, tags) to search and sort. Click a bar or a
   tile to show its hosts in the table.
 
 It has the same layout as the Microsoft Defender for Endpoint inventory of the Alweys C//oud packs, so two estates
@@ -25,6 +25,17 @@ are left out, as in the Falcon console.
 
 Change the buckets with the test settings `ActiveDays` (default 7) and `StaleDays` (default 30), and what counts
 as a current sensor with `MaximumReleasesBehind` (0 to 2, default 2).
+
+#### Last signed-in user (off by default)
+
+Set `IncludeUser` to `true` to add a **User** column: the user who last signed in to the host, with the time in the
+cell's tooltip. It is **not the owner** of the host. The user comes from the host record, which Falcon updates
+about once a week; for hosts without one, the test reads the recent interactive logins, with one request per 10
+hosts. It needs no scope beyond **Hosts: Read**. If the users cannot be read, the report is still written and says
+why and how many hosts have no user.
+
+**Privacy:** user names are personal data. With this setting on they are in the Maester report, and in every mail,
+message or artifact made from it. With it off, the test reads no login history and puts no user in the report.
 
 <!--- Results --->
 %TestResult%

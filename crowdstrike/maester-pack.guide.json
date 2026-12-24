@@ -48,6 +48,11 @@
         "Name": "StaleDays",
         "Default": "30",
         "Text": "MP.WEY.FALCON.1003: a host seen within this many days (and not active) counts as stale; older ones as inactive."
+      },
+      {
+        "Name": "IncludeUser",
+        "Default": "false",
+        "Text": "MP.WEY.FALCON.1003: adds the last signed-in user (not the owner) of each host to the inventory. User names are personal data: they end up in the Maester report and in every mail or artifact made from it."
       }
     ]
   },

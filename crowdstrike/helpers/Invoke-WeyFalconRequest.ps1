@@ -42,7 +42,8 @@ function Get-WEYFalconData {
 
     .DESCRIPTION
     PSFalcon writes API errors to the error stream instead of throwing them. They are collected here: a 403
-    becomes a skip, any other error is thrown, so the test does not pass on a partial answer.
+    becomes a skip, any other error is thrown, so the test does not pass on a partial answer. With -AllowPartial
+    the answer is kept and the error is returned in Failure, for data a test can do without.
     #>
     [CmdletBinding()]
     [OutputType([pscustomobject])]
@@ -60,7 +61,10 @@ function Get-WEYFalconData {
         [hashtable] $Parameter = @{},
 
         # The scope is optional: without it, return Skipped = $true but do not skip the running test.
-        [switch] $Optional
+        [switch] $Optional,
+
+        # Never skip or throw: return what was read, and the first error in Failure.
+        [switch] $AllowPartial
     )
 
     $falconErrors = @()
@@ -75,6 +79,7 @@ function Get-WEYFalconData {
         })
     if ($falconErrors.Count -gt 0) {
         $messages = @($falconErrors | ForEach-Object { [string]$_.Exception.Message })
+        if ($AllowPartial) { return [pscustomobject]@{ Skipped = $false; Items = @($items | Where-Object { $null -ne $_ }); Failure = $messages[0] } }
         if ($messages -match '"code":\s*403' -or $messages -match 'access denied') {
             if ($Optional) { return [pscustomobject]@{ Skipped = $true; Items = @() } }
             Add-MtTestResultDetail -SkippedBecause Custom -SkippedCustomReason "The Falcon API client lacks the scope $Scope. Give the client read access to it (Support and resources > API clients and keys)."
@@ -82,7 +87,7 @@ function Get-WEYFalconData {
         }
         throw "$Command failed: $($messages[0])"
     }
-    [pscustomobject]@{ Skipped = $false; Items = @($items | Where-Object { $null -ne $_ }) }
+    [pscustomobject]@{ Skipped = $false; Items = @($items | Where-Object { $null -ne $_ }); Failure = $null }
 }
 
 function ConvertTo-WEYFalconPlainText {
