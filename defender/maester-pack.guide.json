@@ -1,9 +1,12 @@
 {
   "$schema": "https://maester.dev/schemas/maester-pack-guide-1.0.json",
-  "Summary": "Adds an inventory report of the Microsoft Defender for Endpoint device estate to the Maester report: totals, devices by platform, antivirus platform versions (up to date or not), last seen, sensor health, antivirus mode, onboarding status, risk score, device groups and tags, and a searchable, sortable device table. It adds no security check of its own, as Maester already checks Defender. Reads only, through the Defender for Endpoint API, so it also works with Microsoft Defender for Business.",
+  "Summary": "Adds an inventory report of the Microsoft Defender for Endpoint device estate to the Maester report: totals, devices by platform, antivirus platform versions (up to date or not), last seen, sensor health, antivirus mode, onboarding status, risk score, device groups and tags, and a searchable, sortable device table, with the last signed-in user as an option (off by default). It adds no security check of its own, as Maester already checks Defender. Reads only, through the Defender for Endpoint API, so it also works with Microsoft Defender for Business.",
   "Prerequisites": [
     {
       "Text": "An app registration in Microsoft Entra ID with the application permission WindowsDefenderATP > Machine.Read.All (APIs my organization uses), admin consent granted, and a client secret or a certificate. Without the permission the test is skipped and says so."
+    },
+    {
+      "Text": "Only for the test setting IncludeUser: also the application permission WindowsDefenderATP > User.Read.All, with admin consent. Without it the report is still made, with no user names."
     },
     {
       "Text": "Microsoft Defender for Business, or Defender for Endpoint Plan 1 or Plan 2. Advanced Hunting is not needed."
@@ -43,6 +46,16 @@
         "Name": "IncludeDiscovered",
         "Default": "false",
         "Text": "MP.WEY.MDE.1001: also list the devices Defender discovered on the network but that are not onboarded."
+      },
+      {
+        "Name": "IncludeUser",
+        "Default": "false",
+        "Text": "MP.WEY.MDE.1001: add the last signed-in user of each device (not necessarily its owner). Needs User.Read.All. User names are personal data: they end up in the Maester report and in any mail or artifact made from it."
+      },
+      {
+        "Name": "UserDeviceLimit",
+        "Default": "500",
+        "Text": "MP.WEY.MDE.1001: with IncludeUser, read the user of at most this many devices (up to 1500), the most recently seen first. About 95 devices a minute; the report says how many were left out."
       }
     ]
   },

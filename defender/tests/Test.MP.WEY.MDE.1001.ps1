@@ -15,6 +15,10 @@
 
     Works with Microsoft Defender for Business and Defender for Endpoint Plan 1 and Plan 2: it reads the
     Defender for Endpoint API (GET /api/machines and GET /api/deviceavinfo), not Advanced Hunting.
+
+    With IncludeUser (off by default) the table also has the last signed-in user of each device, read with one
+    GET /api/machines/{id}/logonusers per device and the extra application permission User.Read.All. User names are
+    personal data and end up in the Maester report.
     #>
     [MaesterTest(
         Id           = 'MP.WEY.MDE.1001',
@@ -38,11 +42,18 @@
         [int] $StaleDays = 30,
 
         # Also list the devices Defender discovered on the network but that are not onboarded.
-        [bool] $IncludeDiscovered = $false
+        [bool] $IncludeDiscovered = $false,
+
+        # Also read the last signed-in user of each device (personal data). Needs User.Read.All as well.
+        [bool] $IncludeUser = $false,
+
+        # With IncludeUser: read the user of at most this many devices, the most recently seen first.
+        [ValidateRange(1, 1500)]
+        [int] $UserDeviceLimit = 500
     )
 
     if ($StaleDays -lt $ActiveDays) { $StaleDays = $ActiveDays }
-    $data = Get-WEYMdeInventoryData -ActiveDays $ActiveDays -StaleDays $StaleDays -IncludeDiscovered:$IncludeDiscovered
+    $data = Get-WEYMdeInventoryData -ActiveDays $ActiveDays -StaleDays $StaleDays -IncludeDiscovered:$IncludeDiscovered -IncludeUser:$IncludeUser -UserDeviceLimit $UserDeviceLimit
     # Without Machine.Read.All the test has been skipped and says which permission to add.
     if (-not $data) { return }
 
@@ -74,7 +85,7 @@
         "**$unhealthy** have a sensor that does not report as active, **$notActiveAv** run Defender Antivirus in another mode than active, " +
         "**$highRisk** have a high risk score from active alerts, and **$highExposure** a high exposure level."
     }
-    $result += "`n`nOpen the charts and the device table with the button **Microsoft Defender for Endpoint inventory report** on this result, or from the page of the pack **Microsoft Defender for Endpoint inventory** in the left menu."
+    $result += "`n`nOpen the charts and the device table with the button **Microsoft Defender for Endpoint inventory report** on this result, or from the page of the pack **Microsoft Defender for Endpoint** in the left menu."
     foreach ($note in $data.Notes) { $result += "`n`n$(Get-MtSafeMarkdown -Text $note)" }
 
     Add-MtTestResultDetail -Result $result

@@ -2,6 +2,17 @@
 
 Every release of the pack, newest first. Install-MtPack shows the version; Update-MtPack moves to a newer one.
 
+## 1.2.0
+
+- The device table has a **Tags** column, to sort and search like the others.
+- The new test setting `IncludeUser`, **off by default**, adds a **User** column with the last signed-in user of each
+  device. It needs the application permission `User.Read.All` as well and sends one
+  `GET /api/machines/{id}/logonusers` per device, within the limits of the API. `UserDeviceLimit` (default 500) caps
+  the number of devices. User names are personal data: see the privacy note in the README.
+- A request that Defender throttles waits as long as the API asks, up to two minutes; before, it waited one minute at most.
+- The pack is now called **Microsoft Defender for Endpoint** (was Microsoft Defender for Endpoint inventory), like the
+  other packs of this repository. The id, the code `WEY.MDE` and the name of the report it adds stay the same.
+
 ## 1.1.0
 
 - **GitHub Actions without a secret**: the new connection setting `UseGitHubOidc` (environment variable

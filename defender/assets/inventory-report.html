@@ -93,6 +93,10 @@ td.n, th.n { text-align: right; }
 .hosts th[aria-sort="descending"]::after { content: " \25BC"; color: var(--accent); }
 .hosts tbody tr:hover { background: var(--band); }
 .hosts td { font-size: 13px; }
+.hosts td:first-child { min-width: 110px; overflow-wrap: anywhere; }
+.hosts td.user { min-width: 110px; max-width: 220px; overflow-wrap: anywhere; }
+.hosts td.tags { min-width: 150px; max-width: 280px; }
+.tag { display: inline-block; max-width: 100%; margin: 0 4px 3px 0; padding: 0 7px; border-radius: 6px; background: var(--track); color: var(--ink-2); font-size: 12px; overflow-wrap: anywhere; }
 .badge { display: inline-block; font-size: 11.5px; padding: 0 7px; border-radius: 999px; border: 1px solid currentColor; margin-left: 4px; white-space: nowrap; }
 .t-good { color: var(--good); } .t-warn { color: var(--warn); } .t-bad { color: var(--bad); } .t-muted { color: var(--muted); }
 .more { margin-top: 10px; padding: 7px 14px; border-radius: 8px; border: 1px solid var(--accent); background: transparent; color: var(--accent-ink); cursor: pointer; font: inherit; }
@@ -140,8 +144,8 @@ footer { margin-top: 28px; color: var(--muted); font-size: 12px; }
     <div class="hosts">
       <table id="hosts">
         <thead><tr>
-          <th data-key="Name">Name</th><th data-key="Os">OS</th><th data-key="SensorVersion" id="th-sensor">Sensor version</th>
-          <th data-key="LastSeen">Last seen</th><th data-key="Status" id="th-status">Status</th><th data-key="Health" id="th-health">Health</th><th data-key="Group" id="th-group">Group</th>
+          <th data-key="Name">Name</th><th data-key="Os" id="th-os">OS</th><th data-key="SensorVersion" id="th-sensor">Sensor version</th>
+          <th data-key="LastSeen">Last seen</th><th data-key="Status" id="th-status">Status</th><th data-key="Health" id="th-health">Health</th><th data-key="Group" id="th-group">Group</th><th data-key="Tags">Tags</th>
         </tr></thead>
         <tbody></tbody>
       </table>
@@ -152,19 +156,19 @@ footer { margin-top: 28px; color: var(--muted); font-size: 12px; }
   <footer id="footer"></footer>
 </main>
 
-<script id="report-data" type="application/json">{"Schema":"alweys-endpoint-inventory/1","Product":"CrowdStrike Falcon","Tenant":"Sample data (made up)","Generated":"2026-12-07T12:00:00Z","ActiveDays":7,"StaleDays":30,"SensorRule":"n-2 or newer","Labels":{"Sensor":"Sensor","Status":"Containment","Rfm":"Reduced functionality mode","PolicyA":"Prevention policy","PolicyB":"Sensor update policy","Group":"Host group","Health":"Sensor health","Risk":"Exposure risk"},"Notes":["Sample data: open the report from the Maester report to see your own hosts."],"Hosts":[
-{"Name":"WS-ZRH-0001","Platform":"Windows","Os":"Windows 11","Type":"Workstation","SensorVersion":"7.22.18210.0","SensorState":"Current","LastSeen":"2026-12-07T09:10:00Z","Status":"Normal","Rfm":false,"PolicyA":"Workstations","PolicyB":"Workstations - N-1","Groups":["Workstations","Zurich"],"Tags":["FalconGroupingTags/Office"],"Health":null,"Risk":null},
-{"Name":"WS-ZRH-0002","Platform":"Windows","Os":"Windows 11","Type":"Workstation","SensorVersion":"7.21.18110.0","SensorState":"Current","LastSeen":"2026-12-06T16:40:00Z","Status":"Normal","Rfm":false,"PolicyA":"Workstations","PolicyB":"Workstations - N-1","Groups":["Workstations","Zurich"],"Tags":[]},
-{"Name":"WS-BRN-0107","Platform":"Windows","Os":"Windows 10","Type":"Workstation","SensorVersion":"7.17.17706.0","SensorState":"Outdated","LastSeen":"2026-11-20T08:00:00Z","Status":"Normal","Rfm":false,"PolicyA":"Workstations","PolicyB":"Legacy - pinned","Groups":["Workstations","Bern"],"Tags":[]},
-{"Name":"WS-BRN-0110","Platform":"Windows","Os":"Windows 11","Type":"Workstation","SensorVersion":"7.22.18210.0","SensorState":"Current","LastSeen":"2026-12-07T07:55:00Z","Status":"Contained","Rfm":false,"PolicyA":"Workstations","PolicyB":"Workstations - N-1","Groups":["Workstations","Bern"],"Tags":["FalconGroupingTags/Incident-4711"]},
-{"Name":"SRV-DC01","Platform":"Windows","Os":"Windows Server 2022","Type":"Domain Controller","SensorVersion":"7.20.18005.0","SensorState":"Current","LastSeen":"2026-12-07T11:58:00Z","Status":"Normal","Rfm":false,"PolicyA":"Servers","PolicyB":"Servers - N-2","Groups":["Servers","Tier 0"],"Tags":["SensorGroupingTags/Tier0"]},
-{"Name":"SRV-APP07","Platform":"Windows","Os":"Windows Server 2019","Type":"Server","SensorVersion":"7.20.18005.0","SensorState":"Current","LastSeen":"2026-12-07T11:30:00Z","Status":"Normal","Rfm":true,"PolicyA":"Servers","PolicyB":"Servers - N-2","Groups":["Servers"],"Tags":[]},
-{"Name":"SRV-OLD02","Platform":"Windows","Os":"Windows Server 2012 R2","Type":"Server","SensorVersion":"6.45.15206.0","SensorState":"Outdated","LastSeen":"2026-10-02T03:00:00Z","Status":"Normal","Rfm":false,"PolicyA":"Default (Windows)","PolicyB":"Default (Windows)","Groups":[],"Tags":[]},
-{"Name":"MAC-DESIGN-03","Platform":"Mac","Os":"Sequoia (15)","Type":"Workstation","SensorVersion":"7.21.18110.0","SensorState":"Current","LastSeen":"2026-12-05T14:20:00Z","Status":"Normal","Rfm":false,"PolicyA":"Default (Mac)","PolicyB":"Macs","Groups":["Macs"],"Tags":[]},
-{"Name":"MAC-DESIGN-04","Platform":"Mac","Os":"Sonoma (14)","Type":"Workstation","SensorVersion":"7.19.17900.0","SensorState":"Outdated","LastSeen":"2026-11-25T10:00:00Z","Status":"Normal","Rfm":false,"PolicyA":"Default (Mac)","PolicyB":"Macs","Groups":["Macs"],"Tags":[]},
-{"Name":"lnx-web-01","Platform":"Linux","Os":"RHEL 9.4","Type":"Server","SensorVersion":"7.22.18210.0","SensorState":"Current","LastSeen":"2026-12-07T11:59:00Z","Status":"Normal","Rfm":true,"PolicyA":"Linux servers","PolicyB":"Default (Linux)","Groups":["Servers","Linux"],"Tags":["FalconGroupingTags/DMZ"]},
-{"Name":"lnx-db-02","Platform":"Linux","Os":"Ubuntu 24.04","Type":"Server","SensorVersion":"7.22.18210.0","SensorState":"Current","LastSeen":"2026-12-07T11:59:00Z","Status":"Containment pending","Rfm":false,"PolicyA":"Linux servers","PolicyB":"Default (Linux)","Groups":["Servers","Linux"],"Tags":[]},
-{"Name":"ws-kiosk-9","Platform":"Windows","Os":"Windows 10","Type":"Workstation","SensorVersion":"","SensorState":"Unknown","LastSeen":null,"Status":"Normal","Rfm":null,"PolicyA":null,"PolicyB":null,"Groups":[],"Tags":[]}
+<script id="report-data" type="application/json">{"Schema":"alweys-endpoint-inventory/1","Product":"CrowdStrike Falcon","Tenant":"Sample data (made up)","Generated":"2026-12-07T12:00:00Z","ActiveDays":7,"StaleDays":30,"SensorRule":"n-2 or newer","Labels":{"Sensor":"Sensor","Status":"Containment","Rfm":"Reduced functionality mode","PolicyA":"Prevention policy","PolicyB":"Sensor update policy","Group":"Host group","Health":"Sensor health","Risk":"Exposure risk"},"Notes":["Sample data: open the report from the Maester report to see your own hosts."],"UsersIncluded":true,"Hosts":[
+{"Name":"WS-ZRH-0001","Platform":"Windows","Os":"Windows 11","Type":"Workstation","SensorVersion":"7.22.18210.0","SensorState":"Current","LastSeen":"2026-12-07T09:10:00Z","Status":"Normal","Rfm":false,"PolicyA":"Workstations","PolicyB":"Workstations - N-1","Groups":["Workstations","Zurich"],"Tags":["Falcon: Office"],"Health":null,"Risk":null,"User":"CONTOSO\\a.meier","UserSeen":"2026-12-05T07:10:00Z"},
+{"Name":"WS-ZRH-0002","Platform":"Windows","Os":"Windows 11","Type":"Workstation","SensorVersion":"7.21.18110.0","SensorState":"Current","LastSeen":"2026-12-06T16:40:00Z","Status":"Normal","Rfm":false,"PolicyA":"Workstations","PolicyB":"Workstations - N-1","Groups":["Workstations","Zurich"],"Tags":[],"User":"CONTOSO\\b.keller","UserSeen":"2026-12-05T07:11:00Z"},
+{"Name":"WS-BRN-0107","Platform":"Windows","Os":"Windows 10","Type":"Workstation","SensorVersion":"7.17.17706.0","SensorState":"Outdated","LastSeen":"2026-11-20T08:00:00Z","Status":"Normal","Rfm":false,"PolicyA":"Workstations","PolicyB":"Legacy - pinned","Groups":["Workstations","Bern"],"Tags":[],"User":"CONTOSO\\c.frei","UserSeen":"2026-12-05T07:12:00Z"},
+{"Name":"WS-BRN-0110","Platform":"Windows","Os":"Windows 11","Type":"Workstation","SensorVersion":"7.22.18210.0","SensorState":"Current","LastSeen":"2026-12-07T07:55:00Z","Status":"Contained","Rfm":false,"PolicyA":"Workstations","PolicyB":"Workstations - N-1","Groups":["Workstations","Bern"],"Tags":["Falcon: Incident-4711"],"User":"CONTOSO\\d.huber","UserSeen":"2026-12-05T07:13:00Z"},
+{"Name":"SRV-DC01","Platform":"Windows","Os":"Windows Server 2022","Type":"Domain Controller","SensorVersion":"7.20.18005.0","SensorState":"Current","LastSeen":"2026-12-07T11:58:00Z","Status":"Normal","Rfm":false,"PolicyA":"Servers","PolicyB":"Servers - N-2","Groups":["Servers","Tier 0"],"Tags":["Sensor: Tier0"],"User":"CONTOSO\\adm.graf","UserSeen":"2026-12-05T07:14:00Z"},
+{"Name":"SRV-APP07","Platform":"Windows","Os":"Windows Server 2019","Type":"Server","SensorVersion":"7.20.18005.0","SensorState":"Current","LastSeen":"2026-12-07T11:30:00Z","Status":"Normal","Rfm":true,"PolicyA":"Servers","PolicyB":"Servers - N-2","Groups":["Servers"],"Tags":[],"User":"CONTOSO\\svc.app","UserSeen":"2026-12-05T07:15:00Z"},
+{"Name":"SRV-OLD02","Platform":"Windows","Os":"Windows Server 2012 R2","Type":"Server","SensorVersion":"6.45.15206.0","SensorState":"Outdated","LastSeen":"2026-10-02T03:00:00Z","Status":"Normal","Rfm":false,"PolicyA":"Default (Windows)","PolicyB":"Default (Windows)","Groups":[],"Tags":[],"User":null,"UserSeen":null},
+{"Name":"MAC-DESIGN-03","Platform":"Mac","Os":"Sequoia (15)","Type":"Workstation","SensorVersion":"7.21.18110.0","SensorState":"Current","LastSeen":"2026-12-05T14:20:00Z","Status":"Normal","Rfm":false,"PolicyA":"Default (Mac)","PolicyB":"Macs","Groups":["Macs"],"Tags":[],"User":"e.weber","UserSeen":"2026-12-05T07:17:00Z"},
+{"Name":"MAC-DESIGN-04","Platform":"Mac","Os":"Sonoma (14)","Type":"Workstation","SensorVersion":"7.19.17900.0","SensorState":"Outdated","LastSeen":"2026-11-25T10:00:00Z","Status":"Normal","Rfm":false,"PolicyA":"Default (Mac)","PolicyB":"Macs","Groups":["Macs"],"Tags":["\u003c/script\u003e\u003cb\u003enot markup\u003c/b\u003e","Falcon: Design","Falcon: Building-B","Sensor: Pilot"],"User":"\u003cimg src=x onerror=alert(1)\u003e","UserSeen":"2026-12-05T07:18:00Z"},
+{"Name":"lnx-web-01","Platform":"Linux","Os":"RHEL 9.4","Type":"Server","SensorVersion":"7.22.18210.0","SensorState":"Current","LastSeen":"2026-12-07T11:59:00Z","Status":"Normal","Rfm":true,"PolicyA":"Linux servers","PolicyB":"Default (Linux)","Groups":["Servers","Linux"],"Tags":["Falcon: DMZ"],"User":"root","UserSeen":"2026-12-05T07:19:00Z"},
+{"Name":"lnx-db-02","Platform":"Linux","Os":"Ubuntu 24.04","Type":"Server","SensorVersion":"7.22.18210.0","SensorState":"Current","LastSeen":"2026-12-07T11:59:00Z","Status":"Containment pending","Rfm":false,"PolicyA":"Linux servers","PolicyB":"Default (Linux)","Groups":["Servers","Linux"],"Tags":[],"User":null,"UserSeen":null},
+{"Name":"ws-kiosk-9","Platform":"Windows","Os":"Windows 10","Type":"Workstation","SensorVersion":"","SensorState":"Unknown","LastSeen":null,"Status":"Normal","Rfm":null,"PolicyA":null,"PolicyB":null,"Groups":[],"Tags":[],"User":null,"UserSeen":null}
 ]}</script>
 <script>
 (function () {
@@ -190,6 +194,8 @@ footer { margin-top: 28px; color: var(--muted); font-size: 12px; }
   function has(v) { return v !== null && v !== undefined && v !== ''; }
   function allNull(field) { return hosts.length > 0 && hosts.every(function (h) { return !has(h[field]) && h[field] !== false; }); }
   function product() { return data.Product || 'the product'; }
+  // The User column exists only when the pack was asked to read users; nothing is drawn from User otherwise.
+  var usersIncluded = data.UsersIncluded === true;
 
   // Derived values per host.
   hosts.forEach(function (h) {
@@ -203,7 +209,8 @@ footer { margin-top: 28px; color: var(--muted); font-size: 12px; }
     h._rfm = h.Rfm === true ? 'Yes' : h.Rfm === false ? 'No' : 'Unknown';
     h._health = has(h.Health) ? String(h.Health) : null;
     h._risk = has(h.Risk) ? String(h.Risk) : null;
-    h._text = [h.Name, h.Platform, h.Os, h.Type, h.SensorVersion, h.SensorState, h._status, h._rfm === 'Yes' ? 'RFM' : '', h._health, h._risk ? 'Risk ' + h._risk : '', h.PolicyA, h.PolicyB, h.Group, h._tags.join(' '), h._seen]
+    h._user = usersIncluded && has(h.User) ? String(h.User) : null;
+    h._text = [h.Name, h._user, h.Platform, h.Os, h.Type, h.SensorVersion, h.SensorState, h._status, h._rfm === 'Yes' ? 'RFM' : '', h._health, h._risk ? 'Risk ' + h._risk : '', h.PolicyA, h.PolicyB, h.Group, h._tags.join(' '), h._seen]
       .filter(has).join(' \u0001 ').toLowerCase();
   });
 
@@ -231,6 +238,13 @@ footer { margin-top: 28px; color: var(--muted); font-size: 12px; }
   var when = isNaN(new Date(data.Generated)) ? (data.Generated || '') : new Date(data.Generated).toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
   $('meta').textContent = [data.Tenant, when ? 'Read ' + when : null].filter(has).join(' · ');
   (Array.isArray(data.Notes) ? data.Notes : []).forEach(function (n) { $('notes').appendChild(el('li', null, n)); });
+  if (usersIncluded) {
+    var thUser = el('th', null, 'User');
+    thUser.dataset.key = 'User';
+    thUser.title = 'Last signed-in user, not necessarily the owner of the device';
+    $('th-os').parentNode.insertBefore(thUser, $('th-os'));
+    $('search').placeholder = $('search').placeholder.replace('name, OS', 'name, user, OS');
+  }
   $('th-sensor').textContent = L.Sensor + ' version';
   $('th-status').textContent = 'Status';
   $('th-group').textContent = L.Group;
@@ -487,8 +501,10 @@ footer { margin-top: 28px; color: var(--muted); font-size: 12px; }
     if (key === 'LastSeen') { return h._days === null ? Infinity : h._days; }
     if (key === 'Group') { return h.Group.toLowerCase(); }
     if (key === 'Status') { return h._status.toLowerCase(); }
+    if (key === 'User') { return h._user ? h._user.toLowerCase() : '\uffff'; }
+    if (key === 'Tags') { return h._tags.length ? h._tags.join(', ').toLowerCase() : '\uffff'; }
     if (key === 'Health') { return h._health ? h._health.toLowerCase() : '\uffff'; }
-    return has(h[key]) ? String(h[key]).toLowerCase() : '￿';
+    return has(h[key]) ? String(h[key]).toLowerCase() : '\uffff';
   }
   function ago(h) {
     if (h._days === null) { return 'Never'; }
@@ -496,6 +512,7 @@ footer { margin-top: 28px; color: var(--muted); font-size: 12px; }
     var d = Math.floor(h._days);
     return d === 1 ? '1 day ago' : fmt(d) + ' days ago';
   }
+  function utc(iso) { return String(iso).replace('T', ' ').replace(/(\.\d+)?Z$/, ' UTC'); }
   function renderTable(reset) {
     if (reset) { shownRows = PAGE; }
     var list = hosts.filter(function (h) { return (!facet || facet.test(h)) && (!query || h._text.indexOf(query) >= 0); });
@@ -512,6 +529,11 @@ footer { margin-top: 28px; color: var(--muted); font-size: 12px; }
       var tr = el('tr');
       var name = el('td', null, h.Name || '(no name)');
       tr.appendChild(name);
+      if (usersIncluded) {
+        var usr = el('td', h._user ? 'user' : 'user t-muted', h._user || '\u2013');
+        if (h._user && has(h.UserSeen)) { usr.title = 'Last signed in ' + utc(h.UserSeen); }
+        tr.appendChild(usr);
+      }
       var os = el('td', null, [h.Os, h.Platform && h.Os && String(h.Os).indexOf(h.Platform) < 0 ? '(' + h.Platform + ')' : null].filter(has).join(' ') || h.Platform || '');
       if (h.Type) { os.title = h.Type; }
       tr.appendChild(os);
@@ -520,7 +542,7 @@ footer { margin-top: 28px; color: var(--muted); font-size: 12px; }
       if (h.SensorState === 'Outdated') { sv.appendChild(el('span', 'badge', 'outdated')); }
       tr.appendChild(sv);
       var seen = el('td', h._seen === 'Active' ? null : h._seen === 'Stale' ? 't-warn' : 't-bad', ago(h));
-      if (h.LastSeen) { seen.title = String(h.LastSeen).replace('T', ' ').replace(/(\.\d+)?Z$/, ' UTC'); }
+      if (h.LastSeen) { seen.title = utc(h.LastSeen); }
       tr.appendChild(seen);
       var st = el('td', !has(h.Status) ? 't-muted' : /^normal$/i.test(h._status) ? null : /contain|isolat/i.test(h._status) ? 't-bad' : 't-muted', has(h.Status) ? h._status : '–');
       if (h.Rfm === true) { st.appendChild(el('span', 'badge t-warn', 'RFM')); }
@@ -529,8 +551,10 @@ footer { margin-top: 28px; color: var(--muted); font-size: 12px; }
       if (h._risk) { hl.appendChild(el('span', 'badge ' + (/^high$/i.test(h._risk) ? 't-bad' : /^medium$/i.test(h._risk) ? 't-warn' : 't-muted'), 'risk ' + h._risk.toLowerCase())); }
       tr.appendChild(hl);
       var grp = el('td', h.Group ? null : 't-muted', h.Group || '–');
-      if (h._tags.length) { grp.title = 'Tags: ' + h._tags.join(', '); }
       tr.appendChild(grp);
+      var tg = el('td', h._tags.length ? 'tags' : 'tags t-muted', h._tags.length ? null : '\u2013');
+      h._tags.forEach(function (t) { tg.appendChild(el('span', 'tag', t)); tg.appendChild(document.createTextNode(' ')); });
+      tr.appendChild(tg);
       frag.appendChild(tr);
     });
     body.appendChild(frag);

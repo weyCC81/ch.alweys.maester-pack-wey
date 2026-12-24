@@ -7,7 +7,7 @@ function Invoke-WEYMdeRequest {
     Reads only: the method is always GET. The host is the one Connect-WEYMde chose (api.security.microsoft.com
     or the region's), and a next page is followed only on that host, so the token is never sent elsewhere.
     A token about to expire is renewed first. Too many requests (429) are retried after the time the API asks
-    for, up to three times.
+    for, up to three times; when it asks for more than two minutes, the request fails instead.
 
     A refused request throws an error whose message starts with the HTTP status, for example
     "403 Forbidden: ...", so a test can skip on a missing permission.
@@ -15,9 +15,9 @@ function Invoke-WEYMdeRequest {
     [CmdletBinding()]
     [OutputType([object])]
     param(
-        # The API path, such as /api/machines.
+        # The API path: one of the three lists the pack reads.
         [Parameter(Mandatory)]
-        [ValidatePattern('^/api/[A-Za-z0-9/]+$')]
+        [ValidatePattern('^/api/(machines|deviceavinfo|machines/[A-Za-z0-9]{1,64}/logonusers)\z')]
         [string] $Path,
 
         # OData query options, such as @{ '$top' = 10000 }.
@@ -52,12 +52,12 @@ function Invoke-WEYMdeRequest {
             $status = 0
             $headers = $null
             $response = Invoke-RestMethod -Method Get -Uri $uri -Authentication Bearer -Token $state.AccessToken -SkipHttpErrorCheck -StatusCodeVariable status -ResponseHeadersVariable headers -ErrorAction Stop
+            $wait = 5
             if ($status -eq 429 -and $attempt -le 3) {
-                $wait = 5
                 if ($headers -and $headers['Retry-After']) { [int]::TryParse([string]@($headers['Retry-After'])[0], [ref]$wait) | Out-Null }
-                Start-Sleep -Seconds ([Math]::Min([Math]::Max($wait, 1), 60))
+                if ($wait -le 120) { Start-Sleep -Seconds ([Math]::Max($wait, 1)) }
             }
-        } while ($status -eq 429 -and $attempt -le 3)
+        } while ($status -eq 429 -and $attempt -le 3 -and $wait -le 120)
 
         if ($status -lt 200 -or $status -ge 300) {
             $message = if ($response.error.message) { [string]$response.error.message } else { '' }

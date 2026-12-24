@@ -1,6 +1,6 @@
-![Microsoft Defender for Endpoint inventory Maester pack by Alweys C//oud](assets/banner.png)
+![Microsoft Defender for Endpoint Maester pack by Alweys C//oud](assets/banner.png)
 
-# Microsoft Defender for Endpoint inventory Maester pack
+# Microsoft Defender for Endpoint Maester pack
 
 **by [Alweys C//oud](https://www.alweys.ch): ensure that your cloud is always oriented the right way.**
 
@@ -101,7 +101,7 @@ repository, so two estates can be compared side by side:
 - sensor health, antivirus mode (active, passive, EDR block) and onboarding status;
 - risk score (from active alerts; the exposure level is counted in the result);
 - devices by device group and by tag;
-- a device table to search and sort.
+- a device table to search and sort, with the tags and, when switched on, the last signed-in user of each device.
 
 The isolation and reduced functionality mode columns of the shared layout stay empty: Defender reports isolation
 only through `GET /api/machineactions`, which needs `Machine.ReadWrite.All`, and the pack asks for read permissions
@@ -118,17 +118,38 @@ Change the buckets, or list the devices Defender only discovered on the network,
 }
 ```
 
+### Last signed-in user (off by default)
+
+Set `"IncludeUser": true` in the same `Parameters` to add a User column to the device table. It shows the most recently seen
+interactive user of each device: the **last signed-in user, not the owner**.
+
+- **Permission**: add the application permission **WindowsDefenderATP > User > User.Read.All** to the app and grant
+  admin consent. Without it the report is still made, with a note that says why the users are missing.
+- **Time and limits**: Defender has no list of all users, so the pack sends one request per device. Defender allows 100 a
+  minute and 1500 an hour; the pack sends at most 95 a minute, so 500 devices take about 6 minutes.
+  `UserDeviceLimit` (default 500, up to 1500) caps the number of devices, the most recently seen first. The report
+  says how many devices were left out and how many have no user data.
+- **Why not Advanced Hunting**: one query could read every user at once, but Defender for Business and Plan 1 do not
+  include Advanced Hunting, and Microsoft is retiring its Defender for Endpoint API.
+
+**Privacy**: user names are personal data. They are stored in the Maester report, and so in every mail, workflow artifact or
+published page made from it. Switch the setting on only if everyone who gets the report may see them. While it is off,
+the pack does not request any user and the report contains none.
+
 ## What the pack reaches
 
 `Uses` in [maester-pack.json](maester-pack.json) declares it, and Install-MtPack shows it before installing:
 
 - **Services**: `WEY.MDE.Api`, the pack's own connector ([connector/Connect-WeyMde.ps1](connector/Connect-WeyMde.ps1)).
   No Microsoft Graph connection is needed.
-- **Permission**: the application permission `Machine.Read.All` of WindowsDefenderATP, read-only.
+- **Permission**: the application permission `Machine.Read.All` of WindowsDefenderATP, read-only. With
+  `IncludeUser` also `User.Read.All`, read-only.
 - **Network**: `login.microsoftonline.com` for the token (one POST, which changes nothing); with `UseGitHubOidc`,
   the GitHub Actions ID token host (`*.actions.githubusercontent.com`, one GET); and the Defender for
   Endpoint API host (`api.security.microsoft.com`, or `us.`, `eu.`, `uk.`, `au.`, `swa.`, `ina.` or
-  `aea.api.security.microsoft.com`) with `GET` requests only: `/api/machines` and `/api/deviceavinfo`. A next page is followed only on the same host.
+  `aea.api.security.microsoft.com`) with `GET` requests only: `/api/machines` and
+  `/api/deviceavinfo`, and with `IncludeUser` `/api/machines/{id}/logonusers`. A next page is followed only on the
+  same host.
 - **Modules**: none.
 - **Tenant writes**: none.
 
@@ -155,7 +176,7 @@ page is the same file as in the CrowdStrike pack: change both copies the same wa
 | --- | --- |
 | `maester-pack.json` | The manifest: ID, code, version, the suite, helpers, the connector and what the pack uses |
 | `tests/` | The suite: `suite.json`, and `Test.MP.WEY.MDE.1001.ps1` and `.md` |
-| `helpers/` | `Invoke-WEYMdeRequest` sends GET requests to the API page by page; `Get-WEYMdeInventoryData` maps the devices to the report's data, and `Get-WEYMdeInventoryHtml` puts the data into the report page |
+| `helpers/` | `Invoke-WEYMdeRequest` sends GET requests to the API page by page; `Get-WEYMdeInventoryData` maps the devices to the report's data, `Get-WEYMdeLastUser` reads the last signed-in users, and `Get-WEYMdeInventoryHtml` puts the data into the report page |
 | `connector/` | `Connect-`, `Test-`, `Renew-` and `Disconnect-WEYMde` for the Defender for Endpoint API |
 | `assets/inventory-report.html` | The report page, shared with the CrowdStrike pack |
 | `assets/banner.png` | The image the pack index shows when it features the pack |
