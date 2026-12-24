@@ -1,0 +1,56 @@
+{
+  "$schema": "https://maester.dev/schemas/maester-pack-1.0.json",
+  "Id": "weycc81.veeamdatacloud",
+  "Guid": "09981101-b203-412f-9775-4c7f84a7ccea",
+  "Name": "Veeam Data Cloud",
+  "Description": "Preview: Veeam Data Cloud has no public API, so this pack reads the portal's internal API, which can change without notice. Checks the configuration of a Veeam Data Cloud organisation: backup jobs are enabled and scheduled, failure notifications are set up, repositories are encrypted with enough retention, portal administrators are few, and no subscription expires soon. Changes nothing. Not affiliated with Veeam. By Alweys C//oud (alweys.ch).",
+  "Version": "0.1.0",
+  "Publisher": "weycc81",
+  "License": "MIT",
+  "Homepage": "https://github.com/weyCC81/ch.alweys.maester-pack-wey/tree/main/veeamdatacloud",
+  "Support": "https://github.com/weyCC81/ch.alweys.maester-pack-wey/issues",
+  "SecurityContact": "https://github.com/weyCC81/ch.alweys.maester-pack-wey/security/advisories/new",
+  "RequiresMaester": ">=3.0",
+  "Code": "WEY.VDC",
+  "Suites": [
+    "tests"
+  ],
+  "Helpers": [
+    "helpers"
+  ],
+  "Connectors": [
+    {
+      "Service": "WEY.VDC.Api",
+      "DisplayName": "Veeam Data Cloud",
+      "File": "connector/Connect-WeyVdc.ps1",
+      "Connect": "Connect-WEYVdc",
+      "Test": "Test-WEYVdc",
+      "Disconnect": "Disconnect-WEYVdc"
+    }
+  ],
+  "Uses": {
+    "Services": [
+      "WEY.VDC.Api"
+    ],
+    "GraphScopes": [],
+    "TenantWrites": [],
+    "Network": [
+      "cloud.veeam.com",
+      "auth.cloud.veeam.com",
+      "login.veeam.com"
+    ],
+    "Modules": [
+      {
+        "Name": "VeeamDataCloud",
+        "Version": "0.2.0-preview"
+      }
+    ]
+  },
+  "Categories": [
+    "Backup",
+    "Veeam Data Cloud",
+    "Microsoft 365"
+  ],
+  "Banner": "assets/banner.png",
+  "Guide": "maester-pack.guide.json"
+}

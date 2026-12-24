@@ -1,0 +1,74 @@
+{
+  "$schema": "https://maester.dev/schemas/maester-pack-guide-1.0.json",
+  "Summary": "Preview: Veeam Data Cloud has no public API, so the pack reads the portal's internal API, which can change without notice. Checks the configuration of a Veeam Data Cloud organisation: backup jobs, failure notifications, repositories, portal administrators and subscriptions. Reads only, through the VeeamDataCloud module. Not affiliated with Veeam.",
+  "Prerequisites": [
+    {
+      "Text": "A user of the Veeam Data Cloud portal (cloud.veeam.com) that may read the settings. A test whose data the user may not read is skipped and says so."
+    },
+    {
+      "Text": "Edge, Chrome, Brave or Chromium on the computer, for the sign-in with a browser."
+    },
+    {
+      "Text": "Maester installs the VeeamDataCloud module 0.2.0-preview from the PowerShell Gallery with the pack."
+    }
+  ],
+  "Connect": {
+    "Steps": [
+      {
+        "Text": "Sign in with a browser window. The password and the one-time code stay in the browser. The sign-in is valid for 30 minutes.",
+        "Command": "Connect-Maester -Service WEY.VDC.Api -ServiceSetting @{ Browser = $true }"
+      },
+      {
+        "Text": "Or pass the auth-token cookie of cloud.veeam.com from a browser that is signed in.",
+        "Command": "Connect-Maester -Service WEY.VDC.Api -ServiceSetting @{ AuthToken = (Read-Host -AsSecureString 'auth-token') }"
+      }
+    ]
+  },
+  "Run": {
+    "Commands": [
+      {
+        "Text": "Run the pack on its own.",
+        "Command": "Invoke-Maester -Pack WEY.VDC -SkipBuiltIn"
+      }
+    ],
+    "Options": [
+      {
+        "Name": "MinimumRecipients",
+        "Default": "1",
+        "Text": "MP.WEY.VDC.1002: the fewest recipients that must be told about a failed backup."
+      },
+      {
+        "Name": "MinimumRetentionYears",
+        "Default": "1",
+        "Text": "MP.WEY.VDC.1003: the fewest years that backups must be kept."
+      },
+      {
+        "Name": "AllowedRegions",
+        "Default": "empty (every region)",
+        "Text": "MP.WEY.VDC.1003: the regions backups may be stored in, such as switzerlandnorth."
+      },
+      {
+        "Name": "MinimumAdmins",
+        "Default": "2",
+        "Text": "MP.WEY.VDC.1004: the fewest portal administrators."
+      },
+      {
+        "Name": "MaximumAdmins",
+        "Default": "4",
+        "Text": "MP.WEY.VDC.1004: the most portal administrators."
+      },
+      {
+        "Name": "MinimumDaysLeft",
+        "Default": "30",
+        "Text": "MP.WEY.VDC.1005: the fewest days a subscription must still run."
+      }
+    ]
+  },
+  "AppOnly": {
+    "Supported": false,
+    "Text": "Not for scheduled runs: Veeam Data Cloud has no app sign-in, and a sign-in is valid for 30 minutes."
+  },
+  "Support": {
+    "Pack": "https://github.com/weyCC81/ch.alweys.maester-pack-wey/issues"
+  }
+}
