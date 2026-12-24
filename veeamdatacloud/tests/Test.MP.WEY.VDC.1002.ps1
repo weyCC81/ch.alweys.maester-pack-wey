@@ -10,7 +10,7 @@
     foreach ($tenant in @(Get-WEYVdcTenant -Type M365)) {
         [pscustomobject]@{
             Id     = ConvertTo-WEYVdcInstanceId $tenant.Id
-            Title  = "Veeam Data Cloud: backup failures of '$($tenant.Name)' are reported by email"
+            Title  = "Backup failures of '$($tenant.Name)' are reported by email"
             Fields = @{ Organization = $tenant.Organization; Tenant = $tenant.Name }
             Data   = [pscustomobject]@{ Tenant = $tenant; Settings = @(Get-WEYVdcTenantItem -Tenant $tenant -Kind NotificationSetting) }
         }
@@ -24,7 +24,7 @@ function Test-WEYVdcFailureNotification {
     #>
     [MaesterTest(
         Id                 = 'MP.WEY.VDC.1002',
-        Title              = 'Veeam Data Cloud: backup failures are reported by email',
+        Title              = 'Veeam Data Cloud reports backup failures by email',
         Severity           = 'Medium',
         Product            = 'Veeam Data Cloud',
         Feature            = 'notifications',

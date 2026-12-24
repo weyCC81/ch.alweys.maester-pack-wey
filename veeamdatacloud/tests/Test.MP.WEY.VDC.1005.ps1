@@ -26,7 +26,7 @@
         if ($names) { $fields['Tenant'] = $names }
         [pscustomobject]@{
             Id     = ConvertTo-WEYVdcInstanceId $s.id
-            Title  = "Veeam Data Cloud: the $product subscription does not expire soon ($(if ($names) { $names } else { $organization }))"
+            Title  = "The Veeam $product subscription does not expire soon ($(if ($names) { $names } else { $organization }))"
             Fields = $fields
             Data   = [pscustomobject]@{ Subscription = $s; Product = $product; Tenants = $names; Unused = $linkKnown -and $users.Count -eq 0 }
         }
@@ -40,7 +40,7 @@ function Test-WEYVdcSubscription {
     #>
     [MaesterTest(
         Id                 = 'MP.WEY.VDC.1005',
-        Title              = 'Veeam Data Cloud: no subscription expires soon',
+        Title              = 'No Veeam Data Cloud subscription expires soon',
         Severity           = 'Medium',
         Product            = 'Veeam Data Cloud',
         Feature            = 'licensing',

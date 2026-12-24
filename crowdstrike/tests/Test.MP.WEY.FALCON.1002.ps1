@@ -34,7 +34,7 @@
         [pscustomobject]@{
             Id     = $(if ($id -match '^[A-Za-z0-9][A-Za-z0-9._-]{0,127}\z') { $id } else { 'policy-' + ($id -replace '[^A-Za-z0-9._-]', '') })
             # Policy names are free text: the title and fields get them as plain text.
-            Title  = "Falcon: $(ConvertTo-WEYFalconPlainText $p.platform_name) $(if ([string]$p.name -eq 'platform_default') { 'default sensor update policy' } else { "sensor update policy '$(ConvertTo-WEYFalconPlainText $p.name)'" }) keeps the sensor up to date and uninstall-protected"
+            Title  = "Falcon $(ConvertTo-WEYFalconPlainText $p.platform_name) $(if ([string]$p.name -eq 'platform_default') { 'default sensor update policy' } else { "sensor update policy '$(ConvertTo-WEYFalconPlainText $p.name)'" }) keeps the sensor up to date and uninstall-protected"
             Fields = @{ Platform = ConvertTo-WEYFalconPlainText $p.platform_name }
             Data   = [pscustomobject]@{ Policy = $p; Builds = @($builds[([string]$p.platform_name).ToLowerInvariant()]) }
         }
@@ -49,7 +49,7 @@ function Test-WEYFalconSensorUpdatePolicy {
     #>
     [MaesterTest(
         Id                 = 'MP.WEY.FALCON.1002',
-        Title              = 'Falcon: sensor update policies keep the sensor up to date and uninstall-protected',
+        Title              = 'Falcon sensor update policies keep the sensor up to date and uninstall-protected',
         Severity           = 'High',
         Product            = 'crowdstrike',
         Feature            = 'sensor-update-policy',

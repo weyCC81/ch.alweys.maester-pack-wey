@@ -2,6 +2,11 @@
 
 Every release of the pack, newest first. Install-MtPack shows the version; Update-MtPack moves to a newer one.
 
+## 0.1.1
+
+- Result titles no longer start with `Veeam Data Cloud: `, like Maester's own tests; the product is part of the sentence where it is
+  needed. Test IDs, settings and results stay the same.
+
 ## 0.1.0
 
 - The first release, a **preview**: Veeam Data Cloud has no public API. The pack uses the VeeamDataCloud module

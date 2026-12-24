@@ -23,7 +23,7 @@
             # The key ID is stable, so a key can be excluded in maester-config.json; it is not the secret.
             Id    = $(if ($id -match '^[A-Za-z0-9][A-Za-z0-9._-]{0,127}\z') { $id } else { 'key-' + ($id -replace '[^A-Za-z0-9._-]', '') })
             # The key name is free text: the title gets it as plain text.
-            Title = "SendGrid: API key '$(ConvertTo-WEYSendGridPlainText $k.Name)' has least privilege"
+            Title = "SendGrid API key '$(ConvertTo-WEYSendGridPlainText $k.Name)' has least privilege"
             Data  = [pscustomobject]@{ Id = $id; Name = [string]$k.Name; Scopes = @($(if ($detail) { $detail.Scopes })) }
         }
     }
@@ -37,7 +37,7 @@ function Test-WEYSendGridApiKeyPrivilege {
     #>
     [MaesterTest(
         Id                 = 'MP.WEY.SENDGRID.1002',
-        Title              = 'SendGrid: API keys have least privilege',
+        Title              = 'SendGrid API keys have least privilege',
         Severity           = 'High',
         Product            = 'sendgrid',
         Feature            = 'api-keys',

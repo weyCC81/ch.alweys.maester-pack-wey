@@ -28,7 +28,7 @@
         if ($suffix -notmatch '^[a-z0-9][a-z0-9._-]{0,127}\z') { $suffix = "domain-$($d.id)" }
         $fqdn = if ($d.subdomain) { "$($d.subdomain).$name" } else { $name }
         # Names come from SendGrid; titles and Fields get them as plain text (see ConvertTo-WEYSendGridPlainText).
-        $title = "SendGrid: authenticated domain '$(ConvertTo-WEYSendGridPlainText $name)' is validated"
+        $title = "Authenticated domain '$(ConvertTo-WEYSendGridPlainText $name)' is validated in SendGrid"
         if ($name -in $shared) { $title += " ($(ConvertTo-WEYSendGridPlainText $fqdn))" }
         $instance = [ordered]@{ Id = $suffix; Title = $title; Data = $d }
         if ($d.username) { $instance['Fields'] = @{ User = ConvertTo-WEYSendGridPlainText $d.username } }
@@ -44,7 +44,7 @@ function Test-WEYSendGridDomainValidated {
     #>
     [MaesterTest(
         Id                 = 'MP.WEY.SENDGRID.1001',
-        Title              = 'SendGrid: every authenticated domain is validated',
+        Title              = 'Every authenticated domain is validated in SendGrid',
         Severity           = 'High',
         Product            = 'sendgrid',
         Feature            = 'email-authentication',

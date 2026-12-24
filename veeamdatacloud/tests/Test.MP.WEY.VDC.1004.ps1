@@ -18,7 +18,7 @@
     $name = ConvertTo-WEYVdcPlainText $state.OrganizationName
     [pscustomobject]@{
         Id     = ConvertTo-WEYVdcInstanceId $state.OrganizationId
-        Title  = "Veeam Data Cloud: '$name' has few portal administrators, but more than one"
+        Title  = "'$name' has few Veeam Data Cloud administrators, but more than one"
         Fields = @{ Organization = $name }
         Data   = [pscustomobject]@{ Organization = $name; Users = $users }
     }
@@ -31,7 +31,7 @@ function Test-WEYVdcAdministrator {
     #>
     [MaesterTest(
         Id                 = 'MP.WEY.VDC.1004',
-        Title              = 'Veeam Data Cloud: portal administrators are few, but more than one',
+        Title              = 'Veeam Data Cloud administrators are few, but more than one',
         Severity           = 'Medium',
         Product            = 'Veeam Data Cloud',
         Feature            = 'administrators',

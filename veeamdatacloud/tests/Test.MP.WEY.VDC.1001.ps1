@@ -16,7 +16,7 @@
         if ($jobs.Count -eq 0) {
             [pscustomobject]@{
                 Id     = "none.$(ConvertTo-WEYVdcInstanceId $tenant.Id)"
-                Title  = "Veeam Data Cloud: '$($tenant.Name)' has a backup job"
+                Title  = "'$($tenant.Name)' has a backup job in Veeam Data Cloud"
                 Fields = $fields
                 Data   = [pscustomobject]@{ Tenant = $tenant; Job = $null }
             }
@@ -25,7 +25,7 @@
             Assert-WEYVdcField $job 'id', 'name', 'isEnabled'
             [pscustomobject]@{
                 Id     = ConvertTo-WEYVdcInstanceId $job.id
-                Title  = "Veeam Data Cloud: backup job '$(ConvertTo-WEYVdcPlainText $job.name)' is enabled and scheduled ($($tenant.Name))"
+                Title  = "Backup job '$(ConvertTo-WEYVdcPlainText $job.name)' is enabled and scheduled ($($tenant.Name))"
                 Fields = $fields
                 Data   = [pscustomobject]@{ Tenant = $tenant; Job = $job }
             }
@@ -41,7 +41,7 @@ function Test-WEYVdcBackupJobScheduled {
     #>
     [MaesterTest(
         Id                 = 'MP.WEY.VDC.1001',
-        Title              = 'Veeam Data Cloud: every backup job is enabled and scheduled',
+        Title              = 'Every backup job in Veeam Data Cloud is enabled and scheduled',
         Severity           = 'High',
         Product            = 'Veeam Data Cloud',
         Feature            = 'backup',

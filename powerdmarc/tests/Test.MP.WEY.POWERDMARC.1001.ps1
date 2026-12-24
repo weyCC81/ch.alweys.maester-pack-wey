@@ -21,7 +21,7 @@
         $suffix = if ($domain.Name -in $shared -and $domain.AccountId) { "$($domain.Name).$($domain.AccountId)" } else { $domain.Name }
         if ($suffix -notmatch '^[a-z0-9][a-z0-9._-]{0,127}\z') { $suffix = "domain-$($domain.Id)" }
         # Names come from PowerDMARC; titles and Fields get them as plain text (see ConvertTo-WEYDmarcPlainText).
-        $title = "PowerDMARC: Hosted SPF of '$(ConvertTo-WEYDmarcPlainText $domain.Name)' is healthy"
+        $title = "Hosted SPF of '$(ConvertTo-WEYDmarcPlainText $domain.Name)' is healthy"
         if ($domain.Name -in $shared -and $domain.AccountName) { $title += " ($(ConvertTo-WEYDmarcPlainText $domain.AccountName))" }
 
         $instance = [ordered]@{ Id = $suffix; Title = $title; Data = $domain }
@@ -37,7 +37,7 @@ function Test-WEYDmarcHostedSpf {
     #>
     [MaesterTest(
         Id             = 'MP.WEY.POWERDMARC.1001',
-        Title          = 'PowerDMARC: Hosted SPF of every domain is healthy',
+        Title          = 'Hosted SPF of every domain is healthy',
         Severity       = 'High',
         # The fix is made in PowerDMARC. Exchange Online is related: its admins look for SPF checks there.
         Product            = 'PowerDMARC',

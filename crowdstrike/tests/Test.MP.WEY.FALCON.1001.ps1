@@ -23,7 +23,7 @@
         [pscustomobject]@{
             Id     = $(if ($id -match '^[A-Za-z0-9][A-Za-z0-9._-]{0,127}\z') { $id } else { 'policy-' + ($id -replace '[^A-Za-z0-9._-]', '') })
             # Policy names are free text: the title and fields get them as plain text.
-            Title  = "Falcon: $(ConvertTo-WEYFalconPlainText $p.platform_name) $(if ([string]$p.name -eq 'platform_default') { 'default prevention policy' } else { "prevention policy '$(ConvertTo-WEYFalconPlainText $p.name)'" }) blocks malware"
+            Title  = "Falcon $(ConvertTo-WEYFalconPlainText $p.platform_name) $(if ([string]$p.name -eq 'platform_default') { 'default prevention policy' } else { "prevention policy '$(ConvertTo-WEYFalconPlainText $p.name)'" }) blocks malware"
             Fields = @{ Platform = ConvertTo-WEYFalconPlainText $p.platform_name }
             Data   = $p
         }
@@ -38,7 +38,7 @@ function Test-WEYFalconPreventionPolicy {
     #>
     [MaesterTest(
         Id                 = 'MP.WEY.FALCON.1001',
-        Title              = 'Falcon: prevention policies block malware, not only detect it',
+        Title              = 'Falcon prevention policies block malware, not only detect it',
         Severity           = 'High',
         Product            = 'crowdstrike',
         Feature            = 'prevention-policy',

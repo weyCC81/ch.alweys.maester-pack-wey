@@ -2,6 +2,11 @@
 
 Every release of the pack, newest first. Install-MtPack shows the version; Update-MtPack moves to a newer one.
 
+## 1.2.1
+
+- Result titles no longer start with `Falcon: `, like Maester's own tests; the product is part of the sentence where it is
+  needed. Test IDs, settings and results stay the same.
+
 ## 1.2.0
 
 - **The inventory's host table has a Tags column**, to search and sort. Long tag lists wrap.

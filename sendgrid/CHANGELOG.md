@@ -2,6 +2,11 @@
 
 Every release of the pack, newest first. Install-MtPack shows the version; Update-MtPack moves to a newer one.
 
+## 1.1.1
+
+- Result titles no longer start with `SendGrid: `, like Maester's own tests; the product is part of the sentence where it is
+  needed. Test IDs, settings and results stay the same.
+
 ## 1.1.0
 
 - **EU regional accounts work again.** The pack uses SendGridTools **0.5.1**, which connects to

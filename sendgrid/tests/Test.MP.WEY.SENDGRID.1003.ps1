@@ -5,7 +5,7 @@
     #>
     [MaesterTest(
         Id                 = 'MP.WEY.SENDGRID.1003',
-        Title              = 'SendGrid: Enforced TLS is on',
+        Title              = 'Enforced TLS is on in SendGrid',
         Severity           = 'Medium',
         Product            = 'sendgrid',
         Feature            = 'mail-flow',

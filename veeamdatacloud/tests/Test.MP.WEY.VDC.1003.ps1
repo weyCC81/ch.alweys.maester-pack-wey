@@ -13,7 +13,7 @@
             # The tenant is part of the ID: a repository could be linked to more than one tenant.
             [pscustomobject]@{
                 Id     = ConvertTo-WEYVdcInstanceId "$($tenant.Id).$($repository.id)"
-                Title  = "Veeam Data Cloud: repository '$(ConvertTo-WEYVdcPlainText $repository.name)' is encrypted and keeps backups long enough ($($tenant.Name))"
+                Title  = "Backup repository '$(ConvertTo-WEYVdcPlainText $repository.name)' is encrypted and keeps backups long enough ($($tenant.Name))"
                 Fields = @{ Organization = $tenant.Organization; Tenant = $tenant.Name }
                 Data   = [pscustomobject]@{ Tenant = $tenant; Repository = $repository }
             }
@@ -28,7 +28,7 @@ function Test-WEYVdcRepository {
     #>
     [MaesterTest(
         Id                 = 'MP.WEY.VDC.1003',
-        Title              = 'Veeam Data Cloud: backup repositories are encrypted and keep backups long enough',
+        Title              = 'Backup repositories in Veeam Data Cloud are encrypted and keep backups long enough',
         Severity           = 'High',
         Product            = 'Veeam Data Cloud',
         Feature            = 'backup-storage',

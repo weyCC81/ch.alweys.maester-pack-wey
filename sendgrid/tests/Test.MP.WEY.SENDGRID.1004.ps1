@@ -6,7 +6,7 @@
     #>
     [MaesterTest(
         Id                 = 'MP.WEY.SENDGRID.1004',
-        Title              = 'SendGrid: the account and its IPs are in the EU',
+        Title              = 'The SendGrid account and its IPs are in the EU',
         Severity           = 'Medium',
         Product            = 'sendgrid',
         Feature            = 'data-residency',

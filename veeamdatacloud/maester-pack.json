@@ -4,7 +4,7 @@
   "Guid": "09981101-b203-412f-9775-4c7f84a7ccea",
   "Name": "Veeam Data Cloud",
   "Description": "Preview: Veeam Data Cloud has no public API, so this pack reads the portal's internal API, which can change without notice. Checks the configuration of a Veeam Data Cloud organisation: backup jobs are enabled and scheduled, failure notifications are set up, repositories are encrypted with enough retention, portal administrators are few, and no subscription expires soon. Changes nothing. Not affiliated with Veeam. By Alweys C//oud (alweys.ch).",
-  "Version": "0.1.0",
+  "Version": "0.1.1",
   "Publisher": "weycc81",
   "License": "MIT",
   "Homepage": "https://github.com/weyCC81/ch.alweys.maester-pack-wey/tree/main/veeamdatacloud",

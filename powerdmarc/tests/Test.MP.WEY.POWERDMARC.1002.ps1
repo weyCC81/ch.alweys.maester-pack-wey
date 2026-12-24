@@ -67,7 +67,7 @@
         $plainName = ConvertTo-WEYDmarcPlainText $domain.Name
         $instance = [ordered]@{
             Id    = $suffix
-            Title = "PowerDMARC: tenant domain '$plainName' is onboarded"
+            Title = "Tenant domain '$plainName' is onboarded in PowerDMARC"
             Data  = [pscustomobject]@{ Kind = 'Domain'; Domain = $domain; Found = $found; Parents = $parents; Scope = $scope; AllAccounts = $isReseller -and $accountId -eq 0 }
         }
         $accounts = if ($accountName) { @($accountName) } else { @($found + $parents | Where-Object AccountName | ForEach-Object AccountName | Select-Object -Unique) }
@@ -81,7 +81,7 @@
         $subdomains = @($outside | Where-Object { $n = $_.Name; $tenantNames | Where-Object { $n.EndsWith(".$_") } })
         $instance = [ordered]@{
             Id    = 'not-in-tenant'
-            Title = 'PowerDMARC: every domain in PowerDMARC is a domain of the tenant'
+            Title = 'Every domain in PowerDMARC is a domain of the tenant'
             Data  = [pscustomobject]@{ Kind = 'NotInTenant'; Outside = @($outside | Where-Object Name -NotIn @($subdomains | ForEach-Object Name)); Subdomains = $subdomains; Scope = $scope }
         }
         if ($accountName) { $instance['Fields'] = @{ Account = ConvertTo-WEYDmarcPlainText $accountName } }
@@ -97,7 +97,7 @@ function Test-WEYDmarcTenantDomain {
     #>
     [MaesterTest(
         Id                 = 'MP.WEY.POWERDMARC.1002',
-        Title              = 'PowerDMARC: every email domain of the Microsoft 365 tenant is onboarded',
+        Title              = 'Every email domain of the Microsoft 365 tenant is onboarded in PowerDMARC',
         Severity           = 'Medium',
         # The fix is made in PowerDMARC. Exchange Online is related: its admins look for domain checks there.
         Product            = 'PowerDMARC',

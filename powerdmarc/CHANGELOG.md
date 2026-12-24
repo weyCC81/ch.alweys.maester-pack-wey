@@ -2,6 +2,11 @@
 
 Every release of the pack, newest first. Install-MtPack shows the version; Update-MtPack moves to a newer one.
 
+## 2.1.1
+
+- Result titles no longer start with `PowerDMARC: `, like Maester's own tests; the product is part of the sentence where it is
+  needed. Test IDs, settings and results stay the same.
+
 ## 2.1.0
 
 - **New test MP.WEY.POWERDMARC.1002**: every email domain of the Microsoft 365 tenant is onboarded in PowerDMARC.

@@ -4,7 +4,7 @@
   "Guid": "27789226-bb41-45c2-8d15-3890bdde3f6b",
   "Name": "SendGrid",
   "Description": "Checks the security of a Twilio SendGrid account: authenticated sender domains are validated, API keys have least privilege, Enforced TLS is on, and the account, its subusers and dedicated IPs are in the EU. Reads the SendGrid API, global or EU, with a read-only key through the SendGridTools module and changes nothing. By Alweys C//oud (alweys.ch).",
-  "Version": "1.1.0",
+  "Version": "1.1.1",
   "Publisher": "weycc81",
   "License": "MIT",
   "Homepage": "https://github.com/weyCC81/ch.alweys.maester-pack-wey/tree/main/sendgrid",
